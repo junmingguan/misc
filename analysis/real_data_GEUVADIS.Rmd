@@ -1,0 +1,286 @@
+---
+title: "GEUVADIS analysis"
+author: "Junming Guan"
+output: workflowr::wflow_html
+editor_options:
+  chunk_output_type: console
+---
+
+```{r setup, message=FALSE, warning=FALSE, include=FALSE}
+knitr::opts_chunk$set(include = FALSE, message = FALSE, warning = FALSE)
+library(data.table)
+library(ggplot2)
+
+root <- if (dir.exists("data/GEUVADIS")) "." else ".."
+data_dir <- file.path(root, "data", "GEUVADIS")
+output_dir <- file.path(root, "output", "GEUVADIS")
+dir.create(data_dir, recursive = TRUE, showWarnings = FALSE)
+dir.create(output_dir, recursive = TRUE, showWarnings = FALSE)
+options(timeout = max(600, getOption("timeout")))
+
+base_url <- paste0("https://ftp.ebi.ac.uk/pub/databases/microarray/data/",
+                   "experiment/GEUV/E-GEUV-3/analysis_results/")
+sources <- data.frame(
+  file = c("GD660.GeneQuantRPKM.txt.gz", "E-GEUV-1.sdrf.txt",
+           "GeuvadisRNASeqAnalysisFiles_README.txt"),
+  url = c(paste0(base_url, "GD660.GeneQuantRPKM.txt.gz"),
+          "https://www.ebi.ac.uk/biostudies/files/E-GEUV-1/E-GEUV-1.sdrf.txt",
+          paste0(base_url, "GeuvadisRNASeqAnalysisFiles_README.txt")),
+  md5 = c("ce63c146d5a76b076374e2c0e7995e4a", "7187e032d87cb1e91aea1d2dc99e22e7",
+          "97c7c5febe0d33dca9900ae58f18bea7")
+)
+for (i in seq_len(nrow(sources))) {
+  path <- file.path(data_dir, sources$file[i])
+  if (!file.exists(path)) download.file(sources$url[i], path, mode = "wb")
+  stopifnot(unname(tools::md5sum(path)) == sources$md5[i])
+}
+metadata <- fread(file.path(data_dir, sources$file[2]), data.table = FALSE)
+```
+
+```{r select-samples, include=FALSE}
+sample_info <- unique(metadata[, c(
+  "Source Name", "Assay Name", "Characteristics[ancestry category]",
+  "Characteristics[sex]", "Characteristics[laboratory]"
+)])
+names(sample_info) <- c("sample_id", "assay_id", "population_label", "sex", "lab")
+pop_codes <- c(Utah = "CEU", Finnish = "FIN", British = "GBR",
+               Tuscan = "TSI", Yoruba = "YRI")
+sample_info$population <- unname(pop_codes[sample_info$population_label])
+sample_info$lab <- as.character(sample_info$lab)
+rownames(sample_info) <- NULL
+stopifnot(nrow(sample_info) == 462L,
+          !anyDuplicated(sample_info$sample_id),
+          !anyDuplicated(sample_info$assay_id),
+          !anyNA(sample_info), all(as.matrix(sample_info) != ""))
+expected_populations <- c(CEU = 91L, FIN = 95L, GBR = 94L, TSI = 93L, YRI = 89L)
+stopifnot(all(table(sample_info$population)[names(expected_populations)] ==
+                expected_populations))
+
+annotation_cols <- c("TargetID", "Gene_Symbol", "Chr", "Coord")
+rpkm_df <- fread(file.path(data_dir, sources$file[1]),
+                 select = c(annotation_cols, sample_info$assay_id, "NA18907.1.M_120209_1"),
+                 data.table = FALSE)
+gene_info <- rpkm_df[, annotation_cols]
+names(gene_info) <- c("gene_id", "gencode_id", "chromosome", "coord")
+stopifnot(all(sample_info$assay_id %in% names(rpkm_df)),
+          !anyDuplicated(gene_info$gene_id))
+rpkm <- as.matrix(rpkm_df[, sample_info$assay_id, drop = FALSE])
+dimnames(rpkm) <- list(gene_info$gene_id, sample_info$sample_id)
+stopifnot(all(is.finite(rpkm)), all(rpkm >= 0))
+```
+
+```{r chromosome-qc, include=FALSE}
+excluded_ids <- c("HG00362", "NA18907")
+nonzero_by_chr <- sapply(as.character(1:22), function(chr)
+  colSums(rpkm[gene_info$chromosome == chr, , drop = FALSE] > 0))
+gaps <- which(nonzero_by_chr == 0, arr.ind = TRUE)
+stopifnot(nrow(gaps) == 2L, setequal(rownames(nonzero_by_chr)[gaps[, 1]], excluded_ids))
+exclusion_info <- sample_info[match(excluded_ids, sample_info$sample_id), ]
+exclusion_info$chromosome <- c("22", "4")
+exclusion_info$genes_on_chromosome <- vapply(exclusion_info$chromosome,
+  function(chr) sum(gene_info$chromosome == chr), integer(1))
+stopifnot(all(vapply(seq_along(excluded_ids), function(j)
+  all(rpkm[gene_info$chromosome == exclusion_info$chromosome[j], excluded_ids[j]] == 0), logical(1))))
+exclusion_info$reason <- "All genes on this autosome have zero RPKM in the selected assay"
+fwrite(exclusion_info, file.path(output_dir, "excluded_assays.tsv"), sep = "\t")
+alternative_assay <- "NA18907.1.M_120209_1"
+alternative_nonzero <- sum(rpkm_df[rpkm_df$Chr == "4", alternative_assay] > 0)
+```
+
+```{r preprocess-cohorts, include=FALSE}
+preprocess_samples <- function(rpkm, gene_info, sample_info) {
+  stopifnot(all(colSums(rpkm) > 0))
+  tpm <- sweep(rpkm, 2, colSums(rpkm), "/") * 1e6
+  stopifnot(max(abs(colSums(tpm) - 1e6)) < 1e-6)
+
+  gene_info$median_tpm <- apply(tpm, 1, median)
+  keep <- gene_info$chromosome %in% as.character(1:22) & gene_info$median_tpm > 1
+  gene_info <- gene_info[keep, ]
+  log_tpm <- t(log2(tpm[keep, , drop = FALSE] + 0.1))
+  variable <- apply(log_tpm, 2, sd) > 0
+  gene_info <- gene_info[variable, ]
+  log_tpm <- log_tpm[, variable, drop = FALSE]
+  X <- scale(log_tpm, center = TRUE, scale = TRUE)
+
+  stopifnot(identical(rownames(X), sample_info$sample_id),
+            identical(colnames(X), gene_info$gene_id),
+            all(is.finite(X)), max(abs(colMeans(X))) < 1e-10)
+
+  pca <- eigen(tcrossprod(X), symmetric = TRUE)
+  eigenvalues <- pca$values
+  stopifnot(min(eigenvalues) > -1e-10 * max(eigenvalues))
+  pca_variance <- data.frame(PC = seq_len(min(nrow(X) - 1L, ncol(X))))
+  pca_variance$proportion <- pmax(eigenvalues[pca_variance$PC], 0) / sum(X^2)
+  pca_variance$cumulative <- cumsum(pca_variance$proportion)
+  stopifnot(abs(sum(pca_variance$proportion) - 1) < 1e-10)
+  list(X = X, sample_info = sample_info, gene_info = gene_info,
+       U = pca$vectors[, seq_len(K), drop = FALSE],
+       d = sqrt(eigenvalues[seq_len(K)]), pca_variance = pca_variance)
+}
+K <- 20L
+retained <- !sample_info$sample_id %in% excluded_ids
+input <- preprocess_samples(rpkm[, retained, drop = FALSE], gene_info, sample_info[retained, ])
+stopifnot(nrow(input$X) == 460L)
+expression_dir <- file.path(output_dir, "excluded_two")
+dir.create(expression_dir, recursive = TRUE, showWarnings = FALSE)
+fwrite(input$pca_variance, file.path(expression_dir, "pca_variance_explained.tsv"), sep = "\t")
+fwrite(input$sample_info, file.path(expression_dir, "retained_samples.tsv"), sep = "\t")
+```
+
+```{r fastica-setup}
+source(file.path(root, "code", "ica_functions.R"), local = TRUE)
+source(file.path(root, "code", "ica_loading_plots.R"), local = TRUE)
+set.seed(1)
+n_starts <- 1000L
+draws <- matrix(rnorm(K * n_starts), nrow = K)
+starts <- sweep(draws, 2, sqrt(colSums(draws^2)), "/")
+colnames(starts) <- sprintf("R%04d", seq_len(n_starts))
+contrast_names <- c(cubic = "Cubic", abs = "Signed quadratic", logphi = "Log-Phi (alpha = 2)")
+
+whiten_pcs <- function(U, ids) {
+  Z <- sqrt(length(ids)) * t(U)
+  dimnames(Z) <- list(paste0("PC", seq_len(K)), ids)
+  stopifnot(nrow(Z) == K, max(abs(rowMeans(Z))) < 1e-8,
+            max(abs(tcrossprod(Z) / length(ids) - diag(K))) < 1e-8)
+  Z
+}
+
+fit_fastica <- function(Z, folder) {
+  dir.create(folder, recursive = TRUE, showWarnings = FALSE)
+  fits <- list()
+  for (contrast in names(contrast_names)) {
+    W <- rank1_fastica_updates(Z, starts, contrast, n_iter = 50L, alpha = 2)
+    L <- crossprod(Z, W)
+    stopifnot(ncol(L) == n_starts, all(is.finite(L)),
+              max(abs(colMeans(L^2) - 1)) < 1e-8)
+    tree <- hclust(as.dist(1 - abs(cor(L))), method = "complete")
+    groups <- cutree(tree, h = 0.01)
+    reps <- match(unique(groups), groups)
+    scores <- L[, reps, drop = FALSE]
+    # Report the original GEUVADIS cubic contrast on the x^3 scale.
+    objective <- if (contrast == "cubic") colMeans(scores^3) else
+      colMeans(rank1_ica_contrast(scores, contrast, alpha = 2)$G)
+    fits[[contrast]] <- list(scores = scores, sizes = tabulate(match(groups, unique(groups))),
+                             objective = objective)
+    saveRDS(list(Z = Z, starts = starts, W = W, groups = groups, representatives = reps,
+                 contrast = contrast, alpha = 2, n_iter = 50L),
+            file.path(folder, paste0("fastica_", contrast, ".rds")))
+  }
+  fits
+}
+
+palettes <- list(
+  population = c(CEU = "#0072CE", FIN = "#E63B20", GBR = "#008450",
+                 TSI = "#9029B8", YRI = "#E68400"),
+  lab = c("1" = "#0072CE", "2" = "#E63B20", "3" = "#008450", "4" = "#9029B8",
+          "5" = "#E68400", "6" = "#D82085", "7" = "#403B3A"))
+plot_fastica <- function(fits, info, prefix, heading_level) {
+  heading <- strrep("#", heading_level)
+  person_order <- with(info, order(population, as.integer(lab), sex, sample_id))
+  for (contrast in names(fits)) {
+    fit <- fits[[contrast]]
+    stopifnot(identical(rownames(fit$scores), info$sample_id))
+    id <- paste(prefix, contrast, sep = "-")
+    cat("\n\n", heading, " ", contrast_names[[contrast]], " {#", id, " .tabset}\n\n", sep = "")
+    labels <- sprintf("%s  n=%d  obj=%.3f", colnames(fit$scores), fit$sizes, fit$objective)
+    for (view in names(palettes)) {
+      legend <- tools::toTitleCase(view)
+      cat("\n\n", heading, "# ", legend, " {#", id, "-", view, "}\n\n", sep = "")
+      plots <- ica_loading_panels(fit$scores, labels, info[[view]], person_order,
+        palettes[[view]], legend, contrast_names[[contrast]],
+        panel_order = order(fit$objective, decreasing = TRUE),
+        point_size = 1, legend_point_size = 4.5)
+      for (plot in plots) print(plot)
+      cat("\n\n")
+    }
+  }
+}
+```
+
+We fit rank-1 ICA use 20 whitened PCs and 1,000 random unit directions.
+
+## Gene expression in 460 donors {.tabset}
+
+```{r expression-fastica, include=TRUE, echo=FALSE, results='asis', fig.width=13, fig.height=8, out.width='100%'}
+info <- input$sample_info
+Z <- whiten_pcs(input$U, info$sample_id)
+U <- t(Z) / sqrt(nrow(info))
+rank_dir <- file.path(expression_dir, paste0("pc", K))
+dir.create(rank_dir, recursive = TRUE, showWarnings = FALSE)
+saveRDS(list(dataset = "GEUVADIS_excluded_two_460",
+             X = input$X, sample_info = info, gene_info = input$gene_info,
+             U = U, d = input$d, P = tcrossprod(U), X1 = Z, K = K,
+             pca_variance = input$pca_variance, sources = sources),
+        file.path(rank_dir, "GEUVADIS_preprocessed.rds"))
+fits <- fit_fastica(Z, file.path(rank_dir, "fastica_1000"))
+cat(sprintf("%d genes. The top 20 PCs explain %.1f%% of the variance.\n\n",
+            ncol(input$X), 100 * input$pca_variance$cumulative[K]))
+plot_fastica(fits, info, "expression", heading_level = 3L)
+```
+
+## SNPs on odd and even autosomes {.tabset}
+
+```{r split-snps}
+genotypes <- readRDS(file.path(root, "data", "tgp_data_matrix.rds"))
+matched <- sample_info$sample_id %in% rownames(genotypes)
+snp_info <- sample_info[matched, , drop = FALSE]
+rows <- match(snp_info$sample_id, rownames(genotypes))
+stopifnot(!anyDuplicated(rownames(genotypes)), !anyDuplicated(colnames(genotypes)),
+          identical(rownames(genotypes)[rows], snp_info$sample_id))
+snp_ids <- colnames(genotypes)
+stopifnot(length(snp_ids) == ncol(genotypes), all(grepl("^[0-9]+:[0-9]+$", snp_ids)))
+chromosome <- as.integer(sub(":.*", "", snp_ids))
+stopifnot(setequal(chromosome, 1:22))
+parity <- ifelse(chromosome %% 2L == 1L, "odd", "even")
+chromosome_sets <- split(seq_along(snp_ids), factor(parity, levels = c("odd", "even")))
+snp_dir <- file.path(output_dir, "snp_chromosome_sets")
+dir.create(snp_dir, recursive = TRUE, showWarnings = FALSE)
+fwrite(data.frame(snp = snp_ids, chromosome = chromosome, parity = parity),
+       file.path(snp_dir, "snp_partition.tsv"), sep = "\t")
+```
+
+The 1000 Genomes genotype matrix covers **`r sum(matched)` of the 462 GEUVADIS donors**.
+Both chromosome sets use these same people. The two expression-assay exclusions apply only to RNA.
+We center allele counts across matched donors, then compute the top 20 PCs separately for
+the 11 odd-numbered autosomes and the 11 even-numbered autosomes.
+
+```{r snp-fastica, include=TRUE, echo=FALSE, results='asis', fig.width=13, fig.height=8, out.width='100%'}
+for (set in names(chromosome_sets)) {
+  cols <- chromosome_sets[[set]]
+  gram <- matrix(0, length(rows), length(rows))
+  for (block in split(cols, ceiling(seq_along(cols) / 4096L))) {
+    centered <- scale(genotypes[rows, block, drop = FALSE], center = TRUE, scale = FALSE)
+    gram <- gram + tcrossprod(centered)
+  }
+  pca <- eigen(gram, symmetric = TRUE)
+  stopifnot(pca$values[K] > 0)
+  Z <- whiten_pcs(pca$vectors[, seq_len(K), drop = FALSE], snp_info$sample_id)
+  fits <- fit_fastica(Z, file.path(snp_dir, set))
+  cat("\n\n### ", tools::toTitleCase(set), " autosomes {#snp-", set, " .tabset}\n\n", sep = "")
+  cat(sprintf("%s SNPs. The top 20 PCs explain %.1f%% of the variance.\n\n",
+              format(length(cols), big.mark = ","),
+              100 * sum(pca$values[seq_len(K)]) / sum(diag(gram))))
+  plot_fastica(fits, snp_info, paste0("snp-", set), heading_level = 4L)
+}
+```
+
+## Details
+
+<details>
+<summary>Data, exclusions, preprocessing, and fitting</summary>
+
+<h3>Donor-derived cell lines</h3>
+
+Here we convert RPKM to TPM using each sample's sum over all supplied genes. Keep
+autosomal genes with median TPM greater than 1, take `log2(TPM + 0.1)`,
+remove genes with zero variance, and center and scale each gene by its
+sample standard deviation. 
+
+Two individuals were removed:
+
+- HG00362, assay `HG00362.3.M_120202_2`: all
+  `r exclusion_info$genes_on_chromosome[1]` chromosome-22 genes have zero RPKM.
+- NA18907, assay `NA18907.6.M_120217_1`: all
+  `r exclusion_info$genes_on_chromosome[2]` chromosome-4 genes have zero RPKM.
+
+</details>

@@ -1,0 +1,1277 @@
+<!DOCTYPE html>
+
+<html>
+
+<head>
+
+<meta charset="utf-8" />
+<meta name="generator" content="pandoc" />
+<meta http-equiv="X-UA-Compatible" content="IE=EDGE" />
+
+
+<meta name="author" content="Junming Guan" />
+
+
+<title>GEUVADIS analysis</title>
+
+<script src="site_libs/header-attrs-2.31/header-attrs.js"></script>
+<script src="site_libs/jquery-3.6.0/jquery-3.6.0.min.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link href="site_libs/bootstrap-3.3.5/css/journal.min.css" rel="stylesheet" />
+<script src="site_libs/bootstrap-3.3.5/js/bootstrap.min.js"></script>
+<script src="site_libs/bootstrap-3.3.5/shim/html5shiv.min.js"></script>
+<script src="site_libs/bootstrap-3.3.5/shim/respond.min.js"></script>
+<style>h1 {font-size: 34px;}
+       h1.title {font-size: 38px;}
+       h2 {font-size: 30px;}
+       h3 {font-size: 24px;}
+       h4 {font-size: 18px;}
+       h5 {font-size: 16px;}
+       h6 {font-size: 12px;}
+       code {color: inherit; background-color: rgba(0, 0, 0, 0.04);}
+       pre:not([class]) { background-color: white }</style>
+<script src="site_libs/jqueryui-1.13.2/jquery-ui.min.js"></script>
+<link href="site_libs/tocify-1.9.1/jquery.tocify.css" rel="stylesheet" />
+<script src="site_libs/tocify-1.9.1/jquery.tocify.js"></script>
+<script src="site_libs/navigation-1.1/tabsets.js"></script>
+<link href="site_libs/highlightjs-9.12.0/textmate.css" rel="stylesheet" />
+<script src="site_libs/highlightjs-9.12.0/highlight.js"></script>
+<link href="site_libs/font-awesome-6.5.2/css/all.min.css" rel="stylesheet" />
+<link href="site_libs/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet" />
+
+<link rel="icon" href="https://github.com/workflowr/workflowr-assets/raw/main/img/reproducible.png">
+<!-- Add a small amount of space between sections. -->
+<style type="text/css">
+div.section {
+  padding-top: 12px;
+}
+</style>
+
+
+
+<style type="text/css">
+  code{white-space: pre-wrap;}
+  span.smallcaps{font-variant: small-caps;}
+  span.underline{text-decoration: underline;}
+  div.column{display: inline-block; vertical-align: top; width: 50%;}
+  div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+  ul.task-list{list-style: none;}
+    </style>
+
+<style type="text/css">code{white-space: pre;}</style>
+<script type="text/javascript">
+if (window.hljs) {
+  hljs.configure({languages: []});
+  hljs.initHighlightingOnLoad();
+  if (document.readyState && document.readyState === "complete") {
+    window.setTimeout(function() { hljs.initHighlighting(); }, 0);
+  }
+}
+</script>
+
+
+
+
+
+
+<link rel="stylesheet" href="custom.css" type="text/css" />
+
+
+
+<style type = "text/css">
+.main-container {
+  max-width: 940px;
+  margin-left: auto;
+  margin-right: auto;
+}
+img {
+  max-width:100%;
+}
+.tabbed-pane {
+  padding-top: 12px;
+}
+.html-widget {
+  margin-bottom: 20px;
+}
+button.code-folding-btn:focus {
+  outline: none;
+}
+summary {
+  display: list-item;
+}
+details > summary > p:only-child {
+  display: inline;
+}
+pre code {
+  padding: 0;
+}
+</style>
+
+
+<style type="text/css">
+.dropdown-submenu {
+  position: relative;
+}
+.dropdown-submenu>.dropdown-menu {
+  top: 0;
+  left: 100%;
+  margin-top: -6px;
+  margin-left: -1px;
+  border-radius: 0 6px 6px 6px;
+}
+.dropdown-submenu:hover>.dropdown-menu {
+  display: block;
+}
+.dropdown-submenu>a:after {
+  display: block;
+  content: " ";
+  float: right;
+  width: 0;
+  height: 0;
+  border-color: transparent;
+  border-style: solid;
+  border-width: 5px 0 5px 5px;
+  border-left-color: #cccccc;
+  margin-top: 5px;
+  margin-right: -10px;
+}
+.dropdown-submenu:hover>a:after {
+  border-left-color: #adb5bd;
+}
+.dropdown-submenu.pull-left {
+  float: none;
+}
+.dropdown-submenu.pull-left>.dropdown-menu {
+  left: -100%;
+  margin-left: 10px;
+  border-radius: 6px 0 6px 6px;
+}
+</style>
+
+<script type="text/javascript">
+// manage active state of menu based on current page
+$(document).ready(function () {
+  // active menu anchor
+  href = window.location.pathname
+  href = href.substr(href.lastIndexOf('/') + 1)
+  if (href === "")
+    href = "index.html";
+  var menuAnchor = $('a[href="' + href + '"]');
+
+  // mark the anchor link active (and if it's in a dropdown, also mark that active)
+  var dropdown = menuAnchor.closest('li.dropdown');
+  if (window.bootstrap) { // Bootstrap 4+
+    menuAnchor.addClass('active');
+    dropdown.find('> .dropdown-toggle').addClass('active');
+  } else { // Bootstrap 3
+    menuAnchor.parent().addClass('active');
+    dropdown.addClass('active');
+  }
+
+  // Navbar adjustments
+  var navHeight = $(".navbar").first().height() + 15;
+  var style = document.createElement('style');
+  var pt = "padding-top: " + navHeight + "px; ";
+  var mt = "margin-top: -" + navHeight + "px; ";
+  var css = "";
+  // offset scroll position for anchor links (for fixed navbar)
+  for (var i = 1; i <= 6; i++) {
+    css += ".section h" + i + "{ " + pt + mt + "}\n";
+  }
+  style.innerHTML = "body {" + pt + "padding-bottom: 40px; }\n" + css;
+  document.head.appendChild(style);
+});
+</script>
+
+<!-- tabsets -->
+
+<style type="text/css">
+.tabset-dropdown > .nav-tabs {
+  display: inline-table;
+  max-height: 500px;
+  min-height: 44px;
+  overflow-y: auto;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+}
+
+.tabset-dropdown > .nav-tabs > li.active:before, .tabset-dropdown > .nav-tabs.nav-tabs-open:before {
+  content: "\e259";
+  font-family: 'Glyphicons Halflings';
+  display: inline-block;
+  padding: 10px;
+  border-right: 1px solid #ddd;
+}
+
+.tabset-dropdown > .nav-tabs.nav-tabs-open > li.active:before {
+  content: "\e258";
+  font-family: 'Glyphicons Halflings';
+  border: none;
+}
+
+.tabset-dropdown > .nav-tabs > li.active {
+  display: block;
+}
+
+.tabset-dropdown > .nav-tabs > li > a,
+.tabset-dropdown > .nav-tabs > li > a:focus,
+.tabset-dropdown > .nav-tabs > li > a:hover {
+  border: none;
+  display: inline-block;
+  border-radius: 4px;
+  background-color: transparent;
+}
+
+.tabset-dropdown > .nav-tabs.nav-tabs-open > li {
+  display: block;
+  float: none;
+}
+
+.tabset-dropdown > .nav-tabs > li {
+  display: none;
+}
+</style>
+
+<!-- code folding -->
+
+
+
+<style type="text/css">
+
+#TOC {
+  margin: 25px 0px 20px 0px;
+}
+@media (max-width: 768px) {
+#TOC {
+  position: relative;
+  width: 100%;
+}
+}
+
+@media print {
+.toc-content {
+  /* see https://github.com/w3c/csswg-drafts/issues/4434 */
+  float: right;
+}
+}
+
+.toc-content {
+  padding-left: 30px;
+  padding-right: 40px;
+}
+
+div.main-container {
+  max-width: 1200px;
+}
+
+div.tocify {
+  width: 20%;
+  max-width: 260px;
+  max-height: 85%;
+}
+
+@media (min-width: 768px) and (max-width: 991px) {
+  div.tocify {
+    width: 25%;
+  }
+}
+
+@media (max-width: 767px) {
+  div.tocify {
+    width: 100%;
+    max-width: none;
+  }
+}
+
+.tocify ul, .tocify li {
+  line-height: 20px;
+}
+
+.tocify-subheader .tocify-item {
+  font-size: 0.90em;
+}
+
+.tocify .list-group-item {
+  border-radius: 0px;
+}
+
+
+</style>
+
+
+
+</head>
+
+<body>
+
+
+<div class="container-fluid main-container">
+
+
+<!-- setup 3col/9col grid for toc_float and main content  -->
+<div class="row">
+<div class="col-xs-12 col-sm-4 col-md-3">
+<div id="TOC" class="tocify">
+</div>
+</div>
+
+<div class="toc-content col-xs-12 col-sm-8 col-md-9">
+
+
+
+
+<div class="navbar navbar-default  navbar-fixed-top" role="navigation">
+  <div class="container">
+    <div class="navbar-header">
+      <button type="button" class="navbar-toggle collapsed" data-toggle="collapse" data-bs-toggle="collapse" data-target="#navbar" data-bs-target="#navbar">
+        <span class="icon-bar"></span>
+        <span class="icon-bar"></span>
+        <span class="icon-bar"></span>
+      </button>
+      <a class="navbar-brand" href="index.html">misc</a>
+    </div>
+    <div id="navbar" class="navbar-collapse collapse">
+      <ul class="nav navbar-nav">
+        <li>
+  <a href="index.html">Home</a>
+</li>
+<li>
+  <a href="about.html">About</a>
+</li>
+<li>
+  <a href="license.html">License</a>
+</li>
+      </ul>
+      <ul class="nav navbar-nav navbar-right">
+        <li>
+  <a href="https://github.com/junmingguan/misc">
+    <span class="fab fa-github"></span>
+     
+    Source code
+  </a>
+</li>
+      </ul>
+    </div><!--/.nav-collapse -->
+  </div><!--/.container -->
+</div><!--/.navbar -->
+
+<div id="header">
+
+
+
+<h1 class="title toc-ignore">GEUVADIS analysis</h1>
+<h4 class="author">Junming Guan</h4>
+
+</div>
+
+
+<p>
+<button type="button" class="btn btn-default btn-workflowr btn-workflowr-report" data-toggle="collapse" data-target="#workflowr-report">
+<span class="glyphicon glyphicon-list" aria-hidden="true"></span>
+workflowr <span class="glyphicon glyphicon-exclamation-sign text-danger"
+aria-hidden="true"></span>
+</button>
+</p>
+<div id="workflowr-report" class="collapse">
+<ul class="nav nav-tabs">
+<li class="active">
+<a data-toggle="tab" href="#summary">Summary</a>
+</li>
+<li>
+<a data-toggle="tab" href="#checks"> Checks <span
+class="glyphicon glyphicon-exclamation-sign text-danger"
+aria-hidden="true"></span> </a>
+</li>
+<li>
+<a data-toggle="tab" href="#versions">Past versions</a>
+</li>
+</ul>
+<div class="tab-content">
+<div id="summary" class="tab-pane fade in active">
+<p>
+<strong>Last updated:</strong> 2026-11-20
+</p>
+<p>
+<strong>Checks:</strong> <span
+class="glyphicon glyphicon-ok text-success" aria-hidden="true"></span> 6
+<span class="glyphicon glyphicon-exclamation-sign text-danger"
+aria-hidden="true"></span> 1
+</p>
+<p>
+<strong>Knit directory:</strong> <code>misc/</code> <span
+class="glyphicon glyphicon-question-sign" aria-hidden="true"
+title="This is the local directory in which the code in this file was executed.">
+</span>
+</p>
+<p>
+This reproducible <a href="https://rmarkdown.rstudio.com">R Markdown</a>
+analysis was created with <a
+  href="https://github.com/workflowr/workflowr">workflowr</a> (version
+1.7.2). The <em>Checks</em> tab describes the reproducibility checks
+that were applied when the results were created. The <em>Past
+versions</em> tab lists the development history.
+</p>
+<hr>
+</div>
+<div id="checks" class="tab-pane fade">
+<div id="workflowr-checks" class="panel-group">
+<div class="panel panel-default">
+<div class="panel-heading">
+<p class="panel-title">
+<a data-toggle="collapse" data-parent="#workflowr-checks" href="#strongRMarkdownfilestronguncommittedchanges">
+<span class="glyphicon glyphicon-exclamation-sign text-danger"
+aria-hidden="true"></span> <strong>R Markdown file:</strong> uncommitted
+changes </a>
+</p>
+</div>
+<div id="strongRMarkdownfilestronguncommittedchanges"
+class="panel-collapse collapse">
+<div class="panel-body">
+<p>The R Markdown is untracked by Git. To know which version of the R
+Markdown file created these results, you’ll want to first commit it to
+the Git repo. If you’re still working on the analysis, you can ignore
+this warning. When you’re finished, you can run
+<code>wflow_publish</code> to commit the R Markdown file and build the
+HTML.</p>
+</div>
+</div>
+</div>
+<div class="panel panel-default">
+<div class="panel-heading">
+<p class="panel-title">
+<a data-toggle="collapse" data-parent="#workflowr-checks" href="#strongEnvironmentstrongempty">
+<span class="glyphicon glyphicon-ok text-success"
+aria-hidden="true"></span> <strong>Environment:</strong> empty </a>
+</p>
+</div>
+<div id="strongEnvironmentstrongempty" class="panel-collapse collapse">
+<div class="panel-body">
+<p>Great job! The global environment was empty. Objects defined in the
+global environment can affect the analysis in your R Markdown file in
+unknown ways. For reproduciblity it’s best to always run the code in an
+empty environment.</p>
+</div>
+</div>
+</div>
+<div class="panel panel-default">
+<div class="panel-heading">
+<p class="panel-title">
+<a data-toggle="collapse" data-parent="#workflowr-checks" href="#strongSeedstrongcodesetseed20251108code">
+<span class="glyphicon glyphicon-ok text-success"
+aria-hidden="true"></span> <strong>Seed:</strong>
+<code>set.seed(20251108)</code> </a>
+</p>
+</div>
+<div id="strongSeedstrongcodesetseed20251108code"
+class="panel-collapse collapse">
+<div class="panel-body">
+<p>The command <code>set.seed(20251108)</code> was run prior to running
+the code in the R Markdown file. Setting a seed ensures that any results
+that rely on randomness, e.g. subsampling or permutations, are
+reproducible.</p>
+</div>
+</div>
+</div>
+<div class="panel panel-default">
+<div class="panel-heading">
+<p class="panel-title">
+<a data-toggle="collapse" data-parent="#workflowr-checks" href="#strongSessioninformationstrongrecorded">
+<span class="glyphicon glyphicon-ok text-success"
+aria-hidden="true"></span> <strong>Session information:</strong>
+recorded </a>
+</p>
+</div>
+<div id="strongSessioninformationstrongrecorded"
+class="panel-collapse collapse">
+<div class="panel-body">
+<p>Great job! Recording the operating system, R version, and package
+versions is critical for reproducibility.</p>
+</div>
+</div>
+</div>
+<div class="panel panel-default">
+<div class="panel-heading">
+<p class="panel-title">
+<a data-toggle="collapse" data-parent="#workflowr-checks" href="#strongCachestrongnone">
+<span class="glyphicon glyphicon-ok text-success"
+aria-hidden="true"></span> <strong>Cache:</strong> none </a>
+</p>
+</div>
+<div id="strongCachestrongnone" class="panel-collapse collapse">
+<div class="panel-body">
+<p>Nice! There were no cached chunks for this analysis, so you can be
+confident that you successfully produced the results during this
+run.</p>
+</div>
+</div>
+</div>
+<div class="panel panel-default">
+<div class="panel-heading">
+<p class="panel-title">
+<a data-toggle="collapse" data-parent="#workflowr-checks" href="#strongFilepathsstrongrelative">
+<span class="glyphicon glyphicon-ok text-success"
+aria-hidden="true"></span> <strong>File paths:</strong> relative </a>
+</p>
+</div>
+<div id="strongFilepathsstrongrelative" class="panel-collapse collapse">
+<div class="panel-body">
+<p>Great job! Using relative paths to the files within your workflowr
+project makes it easier to run your code on other machines.</p>
+</div>
+</div>
+</div>
+<div class="panel panel-default">
+<div class="panel-heading">
+<p class="panel-title">
+<a data-toggle="collapse" data-parent="#workflowr-checks" href="#strongRepositoryversionstrongahrefhttpsgithubcomjunmingguanmisctreeeb50031551899a0ab4747742ea932d6d2e0d57e5targetblankeb50031a">
+<span class="glyphicon glyphicon-ok text-success"
+aria-hidden="true"></span> <strong>Repository version:</strong>
+<a href="https://github.com/junmingguan/misc/tree/eb50031551899a0ab4747742ea932d6d2e0d57e5" target="_blank">eb50031</a>
+</a>
+</p>
+</div>
+<div
+id="strongRepositoryversionstrongahrefhttpsgithubcomjunmingguanmisctreeeb50031551899a0ab4747742ea932d6d2e0d57e5targetblankeb50031a"
+class="panel-collapse collapse">
+<div class="panel-body">
+<p>
+Great! You are using Git for version control. Tracking code development
+and connecting the code version to the results is critical for
+reproducibility.
+</p>
+<p>
+The results in this page were generated with repository version
+<a href="https://github.com/junmingguan/misc/tree/eb50031551899a0ab4747742ea932d6d2e0d57e5" target="_blank">eb50031</a>.
+See the <em>Past versions</em> tab to see a history of the changes made
+to the R Markdown and HTML files.
+</p>
+<p>
+Note that you need to be careful to ensure that all relevant files for
+the analysis have been committed to Git prior to generating the results
+(you can use <code>wflow_publish</code> or
+<code>wflow_git_commit</code>). workflowr only checks the R Markdown
+file, but you know if there are other scripts or data files that it
+depends on. Below is the status of the Git repository when the results
+were generated:
+</p>
+<pre><code>
+Ignored files:
+    Ignored:    .DS_Store
+    Ignored:    .Rhistory
+    Ignored:    .Rproj.user/
+    Ignored:    .luarc.json
+    Ignored:    _extensions/
+    Ignored:    analysis/.DS_Store
+    Ignored:    analysis/ica_cubic_equal_groups.html
+    Ignored:    analysis/ica_logcosh_combinations.html
+    Ignored:    analysis/ica_logcosh_point_exponential_mixture.html
+    Ignored:    analysis/ica_logcosh_point_exponential_population.html
+    Ignored:    analysis/pancreas_cytokine_cache/
+    Ignored:    analysis/pancreas_endocrinogenesis_cache/
+    Ignored:    analysis/pancreas_random_ica.html
+    Ignored:    analysis/presentation.html
+    Ignored:    analysis/proposal.html
+    Ignored:    analysis/proposal1.html
+    Ignored:    analysis/simulation_celltype_donor_cache/
+    Ignored:    data/.DS_Store
+    Ignored:    data/hgdp_hap_matrix.rds
+    Ignored:    data/hgdp_meta.rds
+    Ignored:    output/tgp/
+
+Untracked files:
+    Untracked:  L_fixed_1000x3.rds
+    Untracked:  L_fixed_1000x3_heatmap.png
+    Untracked:  Rplots.pdf
+    Untracked:  analysis/.gitignore
+    Untracked:  analysis/assets/
+    Untracked:  analysis/check_newton_implementation.Rmd
+    Untracked:  analysis/custom.css
+    Untracked:  analysis/deflate_binary_decomp.Rmd
+    Untracked:  analysis/draft.Rmd
+    Untracked:  analysis/eb_ica_backup.Rmd
+    Untracked:  analysis/eb_projection_pursuit.Rmd
+    Untracked:  analysis/ebica_math.md
+    Untracked:  analysis/ebproj_centered_pt_exp.Rmd
+    Untracked:  analysis/ebproj_ica_null.Rmd
+    Untracked:  analysis/ebproj_investigate_combined_sources.Rmd
+    Untracked:  analysis/ebproj_multi.Rmd
+    Untracked:  analysis/ebproj_mw.Rmd
+    Untracked:  analysis/ebproj_on_null.Rmd
+    Untracked:  analysis/ebproj_on_random_proj.Rmd
+    Untracked:  analysis/ebproj_single_cell_experiment.Rmd
+    Untracked:  analysis/ebproj_theory_experiments.Rmd
+    Untracked:  analysis/ebproj_vs_ica_dependence.Rmd
+    Untracked:  analysis/ebproj_vs_ica_failure.Rmd
+    Untracked:  analysis/ebproj_zhengmix4eq.Rmd
+    Untracked:  analysis/flashier_binary_noise_sensitivity.Rmd
+    Untracked:  analysis/flashier_binary_point_exponential.Rmd
+    Untracked:  analysis/flashier_binary_ten_equal_groups.Rmd
+    Untracked:  analysis/flashier_whitened_and_tree_example_tese.Rmd
+    Untracked:  analysis/generalized_rademacher.Rmd
+    Untracked:  analysis/ica_cubic_equal_groups.Rmd
+    Untracked:  analysis/ica_exponential_examples.Rmd
+    Untracked:  analysis/ica_gaussian_noise.Rmd
+    Untracked:  analysis/ica_logcosh_combinations.Rmd
+    Untracked:  analysis/ica_logcosh_point_exponential_mixture.Rmd
+    Untracked:  analysis/ica_logcosh_point_exponential_population.Rmd
+    Untracked:  analysis/ica_pt_exp.Rmd
+    Untracked:  analysis/ica_unbalanced_examples.Rmd
+    Untracked:  analysis/ica_vs_flash_r1_rad copy.Rmd
+    Untracked:  analysis/ica_vs_flash_r1_rad.Rmd
+    Untracked:  analysis/ica_vs_flash_r1_update_2.Rmd
+    Untracked:  analysis/index_bacup.Rmd
+    Untracked:  analysis/math-env-refs.html
+    Untracked:  analysis/mprodenica_binary.Rmd
+    Untracked:  analysis/note.md
+    Untracked:  analysis/notes.Rmd
+    Untracked:  analysis/pancreas_random_ica.Rmd
+    Untracked:  analysis/preemble.tex
+    Untracked:  analysis/presentation.qmd
+    Untracked:  analysis/presentation_files/
+    Untracked:  analysis/proposal-theme.scss
+    Untracked:  analysis/proposal.qmd
+    Untracked:  analysis/proposal1.qmd
+    Untracked:  analysis/proposal1_files/
+    Untracked:  analysis/proposal_files/
+    Untracked:  analysis/proposal_plots/
+    Untracked:  analysis/proposal_report.pdf
+    Untracked:  analysis/proposal_report.qmd
+    Untracked:  analysis/proposal_report_short.pdf
+    Untracked:  analysis/proposal_report_short.qmd
+    Untracked:  analysis/proposal_simulations/
+    Untracked:  analysis/real_data_GEUVADIS.Rmd
+    Untracked:  analysis/real_data_Replogle_et_al.Rmd
+    Untracked:  analysis/real_data_SNPRelate.Rmd
+    Untracked:  analysis/real_data_hgdp.Rmd
+    Untracked:  analysis/real_data_note.md
+    Untracked:  analysis/real_data_pankreas.Rmd
+    Untracked:  analysis/real_data_pankreas_ica.Rmd
+    Untracked:  analysis/real_data_tgp.Rmd
+    Untracked:  analysis/references.bib
+    Untracked:  analysis/sep_29.qmd
+    Untracked:  analysis/tree_example.Rmd
+    Untracked:  code/GEUVADIS/
+    Untracked:  code/download_hgdp.sh
+    Untracked:  code/download_hgdp_ranges.py
+    Untracked:  code/ebnm_centered_exponential.R
+    Untracked:  code/ebnm_centered_spike_exponential.R
+    Untracked:  code/ebnm_normalized_bernoulli.R
+    Untracked:  code/ebnm_normalized_point_exponential.R
+    Untracked:  code/ebnm_two_point.R
+    Untracked:  code/ebproj_centered_exponential.R
+    Untracked:  code/ebproj_centered_exponential.md
+    Untracked:  code/ebproj_exponential_joint.R
+    Untracked:  code/ebproj_functions.R
+    Untracked:  code/ebproj_multidimensional_plan.md
+    Untracked:  code/ebproj_newton_functions.R
+    Untracked:  code/fit_GEUVADIS.R
+    Untracked:  code/fit_pancreas_donor_starts.R
+    Untracked:  code/fit_pankreas_cel_seq2.R
+    Untracked:  code/fit_tangent_ica.R
+    Untracked:  code/fit_tgp.R
+    Untracked:  code/flashier_rank1_multistart.R
+    Untracked:  code/ica_loading_plots.R
+    Untracked:  code/ica_logcosh_population_search.R
+    Untracked:  code/mprodenica_binary.R
+    Untracked:  code/mw_functions.R
+    Untracked:  code/prep_hgdp_data.R
+    Untracked:  code/process_htgp.R
+    Untracked:  code/process_tgp.R
+    Untracked:  code/process_tgp_rank1_filtered.R
+    Untracked:  code/proposal_feature_split_plots.R
+    Untracked:  code/proposal_feature_splits.R
+    Untracked:  code/proposal_plots.R
+    Untracked:  code/proposal_report_celltype_donor_random_starts.R
+    Untracked:  code/proposal_report_pancreas_random_starts.R
+    Untracked:  code/proposal_report_random_starts.R
+    Untracked:  code/proposal_report_representatives.R
+    Untracked:  code/proposal_simulations.R
+    Untracked:  code/proposal_source_heatmaps.R
+    Untracked:  code/rank1_ica_optimizers.R
+    Untracked:  code/rank1_ica_runner.R
+    Untracked:  code/references.bib
+    Untracked:  code/robust_binary_decomposition.R
+    Untracked:  code/robust_binary_decomposition.md
+    Untracked:  code/tests/
+    Untracked:  code/tgp_chromosome_pca.R
+    Untracked:  code/tgp_ica_comparison.R
+    Untracked:  code/tgp_rank1_row_starts.R
+    Untracked:  code/validate_hgdp_data.R
+    Untracked:  code/vcf_thin.c
+    Untracked:  data/GEUVADIS/
+    Untracked:  data/HGDP/
+    Untracked:  data/SNPRelate/
+    Untracked:  data/clustered_mean_gene_expression_figs2-4.csv.gz
+    Untracked:  data/pancreas.RData
+    Untracked:  data/pancreas_cytokine_lsa.RData
+    Untracked:  data/pancreas_endocrine.RData
+    Untracked:  data/tgp/
+    Untracked:  data/tgp_data_matrix.rds
+    Untracked:  data/tgp_meta.rds
+    Untracked:  data/zhu_et_al/
+    Untracked:  output/GEUVADIS/
+    Untracked:  output/SNPRelate/
+    Untracked:  output/check_newton_implementation/
+    Untracked:  output/deflate_binary_decomp/
+    Untracked:  output/eb_projection_pursuit/
+    Untracked:  output/ebproj_bernoulli_projector/
+    Untracked:  output/ebproj_centered_pt_exp/
+    Untracked:  output/ebproj_combined_sources/
+    Untracked:  output/ebproj_cube_example/
+    Untracked:  output/ebproj_four_groups/
+    Untracked:  output/ebproj_gaussian_groups/
+    Untracked:  output/ebproj_noiseless_groups/
+    Untracked:  output/ebproj_phase_transition/
+    Untracked:  output/flashier_binary_noise_sensitivity/
+    Untracked:  output/flashier_binary_point_exponential/
+    Untracked:  output/flashier_binary_ten_equal_groups/
+    Untracked:  output/ica_gaussian_noise/
+    Untracked:  output/ica_logcosh_combinations/
+    Untracked:  output/ica_logcosh_point_exponential_mixture/
+    Untracked:  output/ica_logcosh_point_exponential_population/
+    Untracked:  output/ica_pt_exp/
+    Untracked:  output/mprodenica_binary/
+    Untracked:  output/pancreas_celseq2_rank1/
+    Untracked:  output/pancreas_random_ica/
+    Untracked:  output/proposal_bernoulli_preview.png
+    Untracked:  output/proposal_feature_splits/
+    Untracked:  output/proposal_logcosh_preview.png
+    Untracked:  output/proposal_plots/
+    Untracked:  output/proposal_quartic_preview.png
+    Untracked:  output/proposal_simulations/
+    Untracked:  output/proposal_title_preview.png
+    Untracked:  output/rank1_ica/
+    Untracked:  output/tangent_ica_summary.tsv
+    Untracked:  pancreas_CEL_seq2/
+    Untracked:  pankreas-ica.bundle
+    Untracked:  proposal_report/
+
+Unstaged changes:
+    Modified:   .gitignore
+    Modified:   analysis/eb_ica.Rmd
+    Modified:   analysis/ebproj.Rmd
+    Modified:   analysis/ebproj_rank_sensitivity.Rmd
+    Modified:   analysis/ebproj_real_data.Rmd
+    Modified:   analysis/flashier_whitened_and_tree_example.Rmd
+    Modified:   analysis/ica_vs_flash_r1_update_1.Rmd
+    Modified:   analysis/ica_vs_flashier_r1_rad.Rmd
+    Modified:   analysis/ica_with_noise.Rmd
+    Modified:   analysis/on_flashier_and_whitened_data.Rmd
+    Modified:   analysis/on_generalized_rademacher.Rmd
+    Modified:   analysis/shifted_rademacher_for_ebproj.Rmd
+    Modified:   code/README.md
+    Modified:   code/ebnm_normalized_rademacher.R
+    Modified:   code/ica_functions.R
+    Modified:   code/projection_methods_temp.R
+    Modified:   code/utils.R
+
+</code></pre>
+<p>
+Note that any generated files, e.g. HTML, png, CSS, etc., are not
+included in this status report because it is ok for generated content to
+have uncommitted changes.
+</p>
+</div>
+</div>
+</div>
+</div>
+<hr>
+</div>
+<div id="versions" class="tab-pane fade">
+<p>
+There are no past versions. Publish this analysis with
+<code>wflow_publish()</code> to start tracking its development.
+</p>
+<hr>
+</div>
+</div>
+</div>
+<p>All fits use 20 whitened PCs and 1,000 random unit directions (seed
+1). As in the pancreas analysis, each start receives 50 rank-1 FastICA
+updates. Panels show the first start in each complete-linkage cluster at
+absolute loading correlation 0.99. The panel count includes every start
+assigned after 50 updates. The same donor ordering rule and colors are
+used across contrasts and chromosome sets.</p>
+<div id="gene-expression-in-460-donors" class="section level2 tabset">
+<h2 class="tabset">Gene expression in 460 donors</h2>
+<p>14208 genes. The top 20 PCs explain 59.5% of the variance.</p>
+<div id="expression-cubic" class="section level3 tabset">
+<h3 class="tabset">Cubic</h3>
+<div id="expression-cubic-population" class="section level4">
+<h4>Population</h4>
+<p><img src="figure/real_data_GEUVADIS.Rmd/expression-fastica-1.png" alt="" width="100%" style="display: block; margin: auto;" /></p>
+</div>
+<div id="expression-cubic-lab" class="section level4">
+<h4>Lab</h4>
+<p><img src="figure/real_data_GEUVADIS.Rmd/expression-fastica-2.png" alt="" width="100%" style="display: block; margin: auto;" /></p>
+</div>
+</div>
+<div id="expression-abs" class="section level3 tabset">
+<h3 class="tabset">Signed quadratic</h3>
+<div id="expression-abs-population" class="section level4">
+<h4>Population</h4>
+<p><img src="figure/real_data_GEUVADIS.Rmd/expression-fastica-3.png" alt="" width="100%" style="display: block; margin: auto;" /></p>
+</div>
+<div id="expression-abs-lab" class="section level4">
+<h4>Lab</h4>
+<p><img src="figure/real_data_GEUVADIS.Rmd/expression-fastica-4.png" alt="" width="100%" style="display: block; margin: auto;" /></p>
+</div>
+</div>
+<div id="expression-logphi" class="section level3 tabset">
+<h3 class="tabset">Log-Phi (alpha = 2)</h3>
+<div id="expression-logphi-population" class="section level4">
+<h4>Population</h4>
+<p><img src="figure/real_data_GEUVADIS.Rmd/expression-fastica-5.png" alt="" width="100%" style="display: block; margin: auto;" /></p>
+</div>
+<div id="expression-logphi-lab" class="section level4">
+<h4>Lab</h4>
+<p><img src="figure/real_data_GEUVADIS.Rmd/expression-fastica-6.png" alt="" width="100%" style="display: block; margin: auto;" /></p>
+</div>
+</div>
+</div>
+<div id="snps-on-odd-and-even-autosomes" class="section level2 tabset">
+<h2 class="tabset">SNPs on odd and even autosomes</h2>
+<p>The 1000 Genomes genotype matrix covers <strong>445 of the 462
+GEUVADIS donors</strong>. Both chromosome sets use these same people.
+The two expression-assay exclusions apply only to RNA. We center allele
+counts across matched donors, then compute the top 20 PCs separately for
+the 11 odd-numbered autosomes and the 11 even-numbered autosomes.</p>
+<div id="snp-odd" class="section level3 tabset">
+<h3 class="tabset">Odd autosomes</h3>
+<p>92,118 SNPs. The top 20 PCs explain 16.2% of the variance.</p>
+<div id="snp-odd-cubic" class="section level4 tabset">
+<h4 class="tabset">Cubic</h4>
+<div id="snp-odd-cubic-population" class="section level5">
+<h5>Population</h5>
+<p><img src="figure/real_data_GEUVADIS.Rmd/snp-fastica-1.png" alt="" width="100%" style="display: block; margin: auto;" /></p>
+</div>
+<div id="snp-odd-cubic-lab" class="section level5">
+<h5>Lab</h5>
+<p><img src="figure/real_data_GEUVADIS.Rmd/snp-fastica-2.png" alt="" width="100%" style="display: block; margin: auto;" /></p>
+</div>
+</div>
+<div id="snp-odd-abs" class="section level4 tabset">
+<h4 class="tabset">Signed quadratic</h4>
+<div id="snp-odd-abs-population" class="section level5">
+<h5>Population</h5>
+<p><img src="figure/real_data_GEUVADIS.Rmd/snp-fastica-3.png" alt="" width="100%" style="display: block; margin: auto;" /></p>
+</div>
+<div id="snp-odd-abs-lab" class="section level5">
+<h5>Lab</h5>
+<p><img src="figure/real_data_GEUVADIS.Rmd/snp-fastica-4.png" alt="" width="100%" style="display: block; margin: auto;" /></p>
+</div>
+</div>
+<div id="snp-odd-logphi" class="section level4 tabset">
+<h4 class="tabset">Log-Phi (alpha = 2)</h4>
+<div id="snp-odd-logphi-population" class="section level5">
+<h5>Population</h5>
+<p><img src="figure/real_data_GEUVADIS.Rmd/snp-fastica-5.png" alt="" width="100%" style="display: block; margin: auto;" /></p>
+</div>
+<div id="snp-odd-logphi-lab" class="section level5">
+<h5>Lab</h5>
+<p><img src="figure/real_data_GEUVADIS.Rmd/snp-fastica-6.png" alt="" width="100%" style="display: block; margin: auto;" /></p>
+</div>
+</div>
+</div>
+<div id="snp-even" class="section level3 tabset">
+<h3 class="tabset">Even autosomes</h3>
+<p>92,998 SNPs. The top 20 PCs explain 16.5% of the variance.</p>
+<div id="snp-even-cubic" class="section level4 tabset">
+<h4 class="tabset">Cubic</h4>
+<div id="snp-even-cubic-population" class="section level5">
+<h5>Population</h5>
+<p><img src="figure/real_data_GEUVADIS.Rmd/snp-fastica-7.png" alt="" width="100%" style="display: block; margin: auto;" /></p>
+</div>
+<div id="snp-even-cubic-lab" class="section level5">
+<h5>Lab</h5>
+<p><img src="figure/real_data_GEUVADIS.Rmd/snp-fastica-8.png" alt="" width="100%" style="display: block; margin: auto;" /></p>
+</div>
+</div>
+<div id="snp-even-abs" class="section level4 tabset">
+<h4 class="tabset">Signed quadratic</h4>
+<div id="snp-even-abs-population" class="section level5">
+<h5>Population</h5>
+<p><img src="figure/real_data_GEUVADIS.Rmd/snp-fastica-9.png" alt="" width="100%" style="display: block; margin: auto;" /></p>
+</div>
+<div id="snp-even-abs-lab" class="section level5">
+<h5>Lab</h5>
+<p><img src="figure/real_data_GEUVADIS.Rmd/snp-fastica-10.png" alt="" width="100%" style="display: block; margin: auto;" /></p>
+</div>
+</div>
+<div id="snp-even-logphi" class="section level4 tabset">
+<h4 class="tabset">Log-Phi (alpha = 2)</h4>
+<div id="snp-even-logphi-population" class="section level5">
+<h5>Population</h5>
+<p><img src="figure/real_data_GEUVADIS.Rmd/snp-fastica-11.png" alt="" width="100%" style="display: block; margin: auto;" /></p>
+</div>
+<div id="snp-even-logphi-lab" class="section level5">
+<h5>Lab</h5>
+<p><img src="figure/real_data_GEUVADIS.Rmd/snp-fastica-12.png" alt="" width="100%" style="display: block; margin: auto;" /></p>
+</div>
+</div>
+</div>
+</div>
+<div id="details" class="section level2">
+<h2>Details</h2>
+<details>
+<summary>
+Data, exclusions, preprocessing, and fitting
+</summary>
+<h3>
+Donor-derived cell lines
+</h3>
+<p>Each sample ID refers to a real human donor. B cells obtained from
+the donor’s blood were transformed with Epstein–Barr virus (EBV) to
+establish a lymphoblastoid cell line (LCL), grown in culture, and
+assayed by RNA sequencing. Population and sex describe the donor; the
+expression measurements describe the cultured cells and also reflect
+transformation, culture, and assay conditions. The <a
+href="https://www.internationalgenome.org/data-portal/data-collection/geuvadis">IGSR
+GEUVADIS collection</a> provides the cell-line background.</p>
+<p>The original GEUVADIS RPKM release contains 660 assays, including
+replicates. Match full assay IDs to the E-GEUV-1 sample table to select
+one assay for each of 462 people. Keep population, sex, and laboratory
+codes 1–7. The input is before PEER correction.</p>
+<h3>
+Why the two selected assays were excluded
+</h3>
+<p>The following gaps occur in the supplied RPKM matrix, before our
+preprocessing:</p>
+<ul>
+<li>HG00362, assay <code>HG00362.3.M_120202_2</code>: all 1187
+chromosome-22 genes have zero RPKM.</li>
+<li>NA18907, assay <code>NA18907.6.M_120217_1</code>: all 2494
+chromosome-4 genes have zero RPKM.</li>
+</ul>
+<p>These are the only whole-autosome gaps among the 462 selected assays.
+Another assay of NA18907 in the same release, NA18907.1.M_120209_1, has
+834 chromosome-4 genes with nonzero expression. This supports an assay
+or quantification problem; the exact cause has not been established. The
+gaps do not show that the donors themselves lacked those
+chromosomes.</p>
+<p>HG00362’s cell line is also documented to carry inherited
+chromosomally integrated HHV-6B. A <a
+href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10353353/">2023
+single-cell study</a> reported rare HHV-6 transcription associated with
+EBV reactivation. This does not establish a cause for the chromosome-22
+zeros. The exclusion here is based on the chromosome-wide expression
+gaps.</p>
+<p>Excluding the two assays leaves 460 donors for the expression
+analysis. <code>excluded_assays.tsv</code> records the IDs, labels,
+affected chromosomes, and exclusion reason.</p>
+<h3>
+Preprocessing and fitting
+</h3>
+<p>Convert RPKM to TPM using each sample’s sum over all supplied genes.
+Keep autosomal genes with median TPM greater than 1, take
+<code>log2(TPM + 0.1)</code>, remove genes with zero variance, and
+center and scale each gene by its sample standard deviation. The
+retained expression matrix contains 14208 genes. Each matrix entry is a
+person’s log-expression relative to that gene’s mean, in
+standard-deviation units. These steps adapt the eQTL Catalogue QC
+workflow to the original 462-sample release, without a gene-type
+restriction or regression of the labels.</p>
+<p>Population labels are CEU (Utah residents with Northern/Western
+European ancestry), FIN (Finnish), GBR (British), TSI (Toscani), and YRI
+(Yoruba). The labels are used only for display; population and lab
+patterns can overlap.</p>
+<p>References:</p>
+<ul>
+<li>Lappalainen et al. (2013). <a
+href="https://doi.org/10.1038/nature12531">Transcriptome and genome
+sequencing uncovers functional variation in humans</a>.</li>
+<li><a
+href="https://ftp.ebi.ac.uk/pub/databases/microarray/data/experiment/GEUV/E-GEUV-3/analysis_results/GeuvadisRNASeqAnalysisFiles_README.txt">GEUVADIS
+release and processing notes</a>.</li>
+<li><a
+href="https://www.ebi.ac.uk/biostudies/arrayexpress/studies/E-GEUV-1">E-GEUV-1
+sample table</a>.</li>
+<li><a
+href="https://www.ebi.ac.uk/eqtl/static/QC_reports/GEUVADIS_QC_report.html">GEUVADIS
+QC report</a> and <a
+href="https://github.com/eQTL-Catalogue/qtl_norm_qc/blob/64cd8f749ed552940a04f85f0998e0a6f652eb29/QC/QC_report/rnaseq_study_QC_report.Rmd">PCA
+source</a>.</li>
+<li>Miranda (2023). <a
+href="https://doi.org/10.1128/mra.00342-23">Single-Cell Transcriptomics
+of Epstein-Barr Virus and Human Herpesvirus 6 Coinfection</a>.</li>
+<li>Hyvärinen and Oja (2000). <a
+href="https://doi.org/10.1016/S0893-6080(00)00026-5">Independent
+component analysis: algorithms and applications</a>.</li>
+</ul>
+</details>
+<br>
+<p>
+<button type="button" class="btn btn-default btn-workflowr btn-workflowr-sessioninfo" data-toggle="collapse" data-target="#workflowr-sessioninfo" style="display: block;">
+<span class="glyphicon glyphicon-wrench" aria-hidden="true"></span>
+Session information
+</button>
+</p>
+<div id="workflowr-sessioninfo" class="collapse">
+
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+
+<script type="text/x-mathjax-config">
+  MathJax.Hub.Config({
+    TeX: {
+      equationNumbers: {
+        autoNumber: "AMS"
+      }
+    }
+  });
+</script>
+
+<script>
+(function () {
+  var theoremTypes = [
+    { className: "theorem", prefixes: ["thm"], label: "Theorem" },
+    { className: "lemma", prefixes: ["lem"], label: "Lemma" },
+    { className: "proposition", prefixes: ["prop", "prp"], label: "Proposition" },
+    { className: "remark", prefixes: ["rem"], label: "Remark" }
+  ];
+
+  function getType(block) {
+    for (var i = 0; i < theoremTypes.length; i += 1) {
+      if (block.classList.contains(theoremTypes[i].className)) {
+        return theoremTypes[i];
+      }
+    }
+    return null;
+  }
+
+  function addAlias(refs, alias, target) {
+    if (alias && !refs[alias]) {
+      refs[alias] = target;
+    }
+  }
+
+  function addAliases(refs, id, type, target) {
+    addAlias(refs, id, target);
+    addAlias(refs, id.replace(/:/g, "-"), target);
+
+    for (var i = 0; i < type.prefixes.length; i += 1) {
+      var prefix = type.prefixes[i];
+      var prefixPattern = new RegExp("^" + prefix + "[:-]");
+      var bareId = id.replace(prefixPattern, "");
+
+      addAlias(refs, prefix + "-" + bareId, target);
+      addAlias(refs, prefix + ":" + bareId, target);
+    }
+  }
+
+  function makeLink(ref) {
+    var link = document.createElement("a");
+    link.href = "#" + ref.id;
+    link.className = "theorem-ref";
+    link.textContent = ref.label + " " + ref.number;
+    return link;
+  }
+
+  function replaceCitationSpan(span, refs) {
+    var citeIds = (span.getAttribute("data-cites") || "").trim().split(/\s+/);
+    var replacements = citeIds.map(function (id) {
+      return refs[id];
+    });
+
+    if (!replacements.length || replacements.some(function (ref) { return !ref; })) {
+      return;
+    }
+
+    var fragment = document.createDocumentFragment();
+    replacements.forEach(function (ref, index) {
+      if (index > 0) {
+        fragment.appendChild(document.createTextNode(", "));
+      }
+      fragment.appendChild(makeLink(ref));
+    });
+    span.parentNode.replaceChild(fragment, span);
+  }
+
+  function replaceTextRefs(node, refs) {
+    var pattern = /\\?@ref\(([^)]+)\)|[@#]((?:thm|lem|prop|prp|rem)[:-][A-Za-z0-9_-]+)/g;
+    var text = node.nodeValue;
+    var match;
+    var lastIndex = 0;
+    var fragment = document.createDocumentFragment();
+
+    while ((match = pattern.exec(text)) !== null) {
+      var id = match[1] || match[2];
+      var ref = refs[id];
+
+      if (!ref) {
+        continue;
+      }
+
+      fragment.appendChild(document.createTextNode(text.slice(lastIndex, match.index)));
+      fragment.appendChild(makeLink(ref));
+      lastIndex = pattern.lastIndex;
+    }
+
+    if (lastIndex === 0) {
+      return;
+    }
+
+    fragment.appendChild(document.createTextNode(text.slice(lastIndex)));
+    node.parentNode.replaceChild(fragment, node);
+  }
+
+  function shouldSkip(node) {
+    var parent = node.parentElement;
+    return parent && parent.closest("a, code, pre, script, style, textarea, .math");
+  }
+
+  function replacePlainTextRefs(root, refs) {
+    var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+      acceptNode: function (node) {
+        return shouldSkip(node) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT;
+      }
+    });
+    var nodes = [];
+    var node;
+
+    while ((node = walker.nextNode())) {
+      nodes.push(node);
+    }
+    nodes.forEach(function (textNode) {
+      replaceTextRefs(textNode, refs);
+    });
+  }
+
+  function buildRefs() {
+    var refs = {};
+    var blocks = document.querySelectorAll(".theorem, .lemma, .proposition, .remark");
+
+    blocks.forEach(function (block, index) {
+      var type = getType(block);
+
+      if (!type || !block.id) {
+        return;
+      }
+
+      var ref = {
+        id: block.id,
+        label: type.label,
+        number: index + 1
+      };
+
+      block.setAttribute("data-theorem-number", ref.number);
+      addAliases(refs, block.id, type, ref);
+    });
+
+    return refs;
+  }
+
+  function initTheoremRefs() {
+    var refs = buildRefs();
+    var citationSpans = document.querySelectorAll("span.citation[data-cites]");
+
+    citationSpans.forEach(function (span) {
+      replaceCitationSpan(span, refs);
+    });
+    replacePlainTextRefs(document.body, refs);
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initTheoremRefs);
+  } else {
+    initTheoremRefs();
+  }
+}());
+</script>
+
+<!-- Adjust MathJax settings so that all math formulae are shown using
+TeX fonts only; see
+https://docs.mathjax.org/en/latest/web/configuration.html. This will make
+the presentation more consistent at the cost of the webpage sometimes
+taking slightly longer to load. Note that this only works because the
+footer is added to webpages before the MathJax javascript. -->
+<script type="text/x-mathjax-config">
+  MathJax.Hub.Config({
+    "HTML-CSS": { availableFonts: ["TeX"] }
+  });
+</script>
+
+
+
+
+</div>
+</div>
+
+</div>
+
+<script>
+
+// add bootstrap table styles to pandoc tables
+function bootstrapStylePandocTables() {
+  $('tr.odd').parent('tbody').parent('table').addClass('table table-condensed');
+}
+$(document).ready(function () {
+  bootstrapStylePandocTables();
+});
+
+
+</script>
+
+<!-- tabsets -->
+
+<script>
+$(document).ready(function () {
+  window.buildTabsets("TOC");
+});
+
+$(document).ready(function () {
+  $('.tabset-dropdown > .nav-tabs > li').click(function () {
+    $(this).parent().toggleClass('nav-tabs-open');
+  });
+});
+</script>
+
+<!-- code folding -->
+
+<script>
+$(document).ready(function ()  {
+
+    // temporarily add toc-ignore selector to headers for the consistency with Pandoc
+    $('.unlisted.unnumbered').addClass('toc-ignore')
+
+    // move toc-ignore selectors from section div to header
+    $('div.section.toc-ignore')
+        .removeClass('toc-ignore')
+        .children('h1,h2,h3,h4,h5').addClass('toc-ignore');
+
+    // establish options
+    var options = {
+      selectors: "h1,h2,h3",
+      theme: "bootstrap3",
+      context: '.toc-content',
+      hashGenerator: function (text) {
+        return text.replace(/[.\\/?&!#<>]/g, '').replace(/\s/g, '_');
+      },
+      ignoreSelector: ".toc-ignore",
+      scrollTo: 0
+    };
+    options.showAndHide = true;
+    options.smoothScroll = true;
+
+    // tocify
+    var toc = $("#TOC").tocify(options).data("toc-tocify");
+});
+</script>
+
+<!-- dynamically load mathjax for compatibility with self-contained -->
+<script>
+  (function () {
+    var script = document.createElement("script");
+    script.type = "text/javascript";
+    script.src  = "https://mathjax.rstudio.com/latest/MathJax.js?config=TeX-AMS-MML_HTMLorMML";
+    document.getElementsByTagName("head")[0].appendChild(script);
+  })();
+</script>
+
+</body>
+</html>
