@@ -1,0 +1,198 @@
+/*-- scss:defaults --*/
+$body-bg: #ffffff;
+$body-color: #252525;
+$link-color: #800000;
+$selection-bg: #ead5d5;
+$font-family-sans-serif: "Aptos", "Arial", sans-serif;
+$presentation-font-size-root: 28px;
+$presentation-heading-font: $font-family-sans-serif;
+$presentation-heading-color: #800000;
+$presentation-heading-font-weight: 600;
+$presentation-heading-text-transform: none;
+$presentation-h1-font-size: 2.15em;
+$presentation-h2-font-size: 1.35em;
+$presentation-h3-font-size: 1.1em;
+$code-color: #800000;
+
+/*-- scss:rules --*/
+.reveal .slides {
+  text-align: left;
+}
+
+.reveal .slides section {
+  line-height: 1.3;
+}
+
+// Dense derivations use one consistent, modest reduction in body size.
+.reveal .slides section.smaller {
+  font-size: 25px;
+  line-height: 1.23;
+}
+
+.reveal .slides section h2,
+.reveal .slides section.smaller h2 {
+  font-size: 38px;
+  line-height: 1.15;
+  font-weight: 600;
+  margin: 0 0 22px;
+  padding-bottom: 14px;
+  border-bottom: 2px solid #800000;
+}
+
+.reveal .slides p {
+  margin: 0.55em 0;
+}
+
+.reveal .slides ul,
+.reveal .slides ol {
+  margin-top: 0.35em;
+  margin-bottom: 0.55em;
+}
+
+.reveal .slides li {
+  margin-bottom: 0.28em;
+}
+
+.reveal .slides li > ul,
+.reveal .slides li > ol {
+  font-size: 0.92em;
+  margin-top: 0.2em;
+}
+
+.reveal .slides section.smaller p {
+  margin: 0.38em 0;
+}
+
+.reveal .slides section.smaller ul,
+.reveal .slides section.smaller ol {
+  margin-top: 0.2em;
+  margin-bottom: 0.38em;
+}
+
+.reveal .slides section.smaller li {
+  margin-bottom: 0.18em;
+}
+
+.reveal .slides .theorem,
+.reveal .slides .proof-idea {
+  margin: 0.5em 0;
+  padding: 0.22em 0.65em;
+  border-left: 0.15em solid #800000;
+  background: #f8f1f1;
+}
+
+.reveal .slides .theorem.corollary {
+  border-left-color: #ab6a6a;
+}
+
+.reveal .slides .theorem.definition,
+.reveal .slides .proof-idea {
+  border-left-color: #b8ada9;
+  background: #f7f5f4;
+}
+
+.reveal .slides .theorem-title {
+  color: #800000;
+}
+
+.reveal .slides .katex {
+  font-size: 1.08em;
+}
+
+.reveal .slides .katex-display {
+  margin: 0.45em 0;
+}
+
+.reveal .slides a {
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.12em;
+}
+
+.reveal .slides table {
+  width: 100%;
+  margin: 0.7em 0;
+  font-size: 0.9em;
+}
+
+.reveal .slides table th {
+  color: #800000;
+  border-bottom: 2px solid #800000;
+}
+
+.reveal .slides table td,
+.reveal .slides table th {
+  padding: 0.4em 0.55em;
+}
+
+.reveal .slides table td {
+  border-bottom: 1px solid #dedede;
+}
+
+.reveal .slides table tbody tr:nth-child(even) {
+  background: #f7f4f4;
+}
+
+.reveal .slides section.proposal-results iframe {
+  display: block;
+  width: 100%;
+  height: 560px;
+  border: 0;
+}
+
+.reveal .slides section.simulation-design .design-text {
+  font-size: 1em;
+  line-height: 1.3;
+}
+
+.reveal .slides section.simulation-design .distribution-plot {
+  display: block;
+  width: 100%;
+  height: 310px;
+  object-fit: contain;
+  margin: 0.5em auto 0;
+}
+
+.reveal .slides .source-matrix-plot {
+  display: block;
+  width: 100%;
+  height: 300px;
+  object-fit: contain;
+  margin: 8px auto 0;
+}
+
+.reveal #title-slide {
+  text-align: center;
+}
+
+.reveal #title-slide h1 {
+  font-size: 64px;
+  line-height: 1.12;
+  font-weight: 600;
+  max-width: 900px;
+  margin: 0 auto;
+}
+
+.reveal #title-slide .subtitle {
+  margin: 1.7em 0 0;
+}
+
+.reveal #title-slide .title-university-logo {
+  width: 440px;
+  height: auto;
+  margin: 0;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+
+.reveal .slide-number {
+  color: #737373;
+  background: transparent;
+  font-family: $font-family-sans-serif;
+  font-size: 14px;
+}
+
+.reveal .progress {
+  height: 3px;
+  color: #800000;
+}
