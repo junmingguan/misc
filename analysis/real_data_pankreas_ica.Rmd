@@ -1,0 +1,430 @@
+---
+title: "ICA on the human pancreas CEL-seq2 data"
+output:
+  html_document:
+    toc: true
+    code_folding: hidden
+---
+
+```{r setup, include=FALSE}
+library(ggplot2)
+knitr::opts_chunk$set(fig.width = 13, fig.height = 8, out.width = "100%")
+```
+
+## Pancreas data
+
+We compare ICA fits on the top 25 and 30 whitened PCs of the same CEL-seq2 cells.
+
+```{r pancreas-data}
+root <- if (file.exists("data/pancreas.RData")) "." else ".."
+pancreas <- readRDS(file.path(root, "pancreas_CEL_seq2", "pancreas_CEL_seq2.rds"))
+sample_info <- pancreas$metadata
+library(Matrix)
+raw <- new.env()
+load(file.path(root, "data", "pancreas.RData"), envir = raw)
+counts <- raw$counts[raw$sample_info$tech == "celseq2", , drop = FALSE]
+stopifnot(identical(rownames(counts), sample_info$cell_id),
+          identical(rownames(pancreas$pcs), sample_info$cell_id))
+counts <- counts[, colSums(counts > 0) >= 10, drop = FALSE]
+size <- rowSums(counts)
+Y <- log1p(Diagonal(x = mean(size) / size) %*% counts)
+set.seed(1)
+sv <- irlba::irlba(Y, nv = 30, center = colMeans(Y), tol = 1e-9)
+X <- sqrt(nrow(Y)) * sv$u
+# Orient the first 25 PCs as in the saved analysis.
+alignment <- diag(crossprod(pancreas$pcs, X[, 1:25])) / nrow(X)
+stopifnot(all(abs(alignment) > 1 - 1e-8))
+X[, 1:25] <- sweep(X[, 1:25], 2, sign(alignment), "*")
+stopifnot(max(abs(colMeans(X))) < 1e-8,
+          max(abs(crossprod(X) / nrow(X) - diag(30))) < 1e-8)
+rm(raw, counts, Y, sv)
+table(sample_info$celltype)
+```
+
+## Rank-1 ICA functions
+
+
+```{r fastica-update}
+# remotes::install_github("junmingguan/skewba.alpha")
+library(skewba.alpha)
+```
+
+## Clustering and plotting functions
+
+
+```{r plotting-functions}
+
+source(file.path(root, "code", "ica_loading_plots.R"), local = TRUE)
+
+
+celltype_palette <- c(
+  "#E41A1C", "#377EB8", "#4DAF4A", "#984EA3", "#FF7F00",
+  "#A65628", "#F781BF", "#1B9E77", "#D95F02", "#7570B3",
+  "#E7298A", "#66A61E", "#E6AB02", "#A6761D", "#666666"
+)
+
+views <- c(celltype = "Cell type", donor = "Donor")
+donor_palette <- c(D28 = "#0072B2", D29 = "#D55E00", D30 = "#009E73", D31 = "#CC79A7")
+
+obj_logcosh <- function(L) colMeans(log(cosh(L)))
+
+lhat_ggplot <- function(Lhat.pc, idx, title, si = sample_info,
+                         obj_fn = obj_logcosh, max_panels = 25,
+                         color_by = c("celltype", "donor")) {
+  if (sum(idx) == 0) return(invisible(NULL))
+  color_by <- match.arg(color_by)
+  palette <- if (color_by == "celltype") celltype_palette else donor_palette
+  legend_title <- if (color_by == "celltype") "Cell type" else "Donor"
+  Lhat.prune <- Lhat.pc$pruned_matrix
+  Lhat_sub   <- Lhat.prune[, idx, drop = FALSE]
+  obj_sub    <- obj_fn(Lhat_sub)
+  labels <- paste0("n:", Lhat.pc$cluster_sizes[idx], " obj:", round(obj_sub, 3))
+  plots <- ica_loading_panels(Lhat_sub, labels, si[[color_by]], order(si$celltype),
+    palette, legend_title, title, panel_order = order(obj_sub), max_panels = max_panels,
+    point_size = 1, legend_point_size = 4.5)
+  for (p in plots) print(p)
+  invisible(plots)
+}
+
+plot_Lhat_maxima <- function(Lhat.pc, obj_threshold = 0.42, si = sample_info,
+                              obj_fn = obj_logcosh, max_panels = 25, color_by = "celltype") {
+  obj <- obj_fn(Lhat.pc$pruned_matrix)
+  lhat_ggplot(Lhat.pc, obj > obj_threshold, paste0("Maxima (obj > ", obj_threshold, ")"), si, obj_fn, max_panels, color_by)
+}
+
+plot_Lhat_minima <- function(Lhat.pc, obj_threshold = 0.42, si = sample_info,
+                              obj_fn = obj_logcosh, max_panels = 25, color_by = "celltype") {
+  obj <- obj_fn(Lhat.pc$pruned_matrix)
+  lhat_ggplot(Lhat.pc, obj <= obj_threshold, paste0("Minima (obj <= ", obj_threshold, ")"), si, obj_fn, max_panels, color_by)
+}
+
+# General version for unlabeled/unordered loading matrices
+plot_loadings_matrix <- function(Lhat, label_prefix = "ct:", si = sample_info,
+                                  obj_fn = obj_logcosh, max_panels = 25, labels = NULL) {
+  obj <- obj_fn(Lhat)
+  cell_order <- order(si$celltype)
+  n_cells <- nrow(Lhat)
+  n_comp <- ncol(Lhat)
+
+  if (is.null(labels)) {
+    o    <- order(obj)
+    Lhat <- Lhat[, o, drop = FALSE]
+    obj  <- obj[o]
+    comp_labels <- make.unique(paste0(label_prefix, seq_len(n_comp), " obj:", round(obj, 3)))
+  } else {
+    comp_labels <- make.unique(paste0(labels, " obj:", round(obj, 3)))
+  }
+  df <- data.frame(
+    rank      = rep(seq_len(n_cells), n_comp),
+    celltype  = rep(si$celltype[cell_order], n_comp),
+    loading   = as.vector(Lhat[cell_order, ]),
+    component = factor(rep(comp_labels, each = n_cells), levels = comp_labels)
+  )
+
+  pages   <- split(comp_labels, ceiling(seq_along(comp_labels) / max_panels))
+  n_pages <- length(pages)
+  plots <- lapply(seq_along(pages), function(i) {
+    pg_labels <- pages[[i]]
+    df_pg <- df[df$component %in% pg_labels, ]
+    df_pg$component <- factor(as.character(df_pg$component), levels = pg_labels)
+    pg_title <- if (n_pages > 1) paste0(i, "/", n_pages) else NULL
+    ggplot(df_pg, aes(x = rank, y = loading, color = celltype)) +
+      geom_point(size = 1, alpha = 0.7) +
+      geom_hline(yintercept = 0, linetype = "dashed", linewidth = 0.3) +
+      facet_wrap(~ component, ncol = 5, scales = "free_y") +
+      scale_color_manual(values = celltype_palette) +
+      labs(x = NULL, y = "Loading", color = "Cell type", title = pg_title) +
+      theme_bw(base_size = 10) +
+      theme(axis.text.x = element_blank(), axis.ticks.x = element_blank(),
+            strip.text = element_text(size = 7, margin = margin(2, 0, 2, 0)),
+            strip.background = element_rect(fill = "grey90", color = NA),
+            legend.position = "bottom") +
+      guides(color = guide_legend(override.aes = list(size = 4.5, alpha = 1)))
+  })
+  for (p in plots) print(p)
+  invisible(plots)
+}
+```
+
+## Rank-1 FastICA
+
+
+```{r fastica-fits}
+pc_counts <- c(25L, 30L)
+set.seed(1)
+n_starts <- 1000L
+draws <- rbind(matrix(rnorm(25L * n_starts), nrow = 25L),
+               matrix(rnorm(5L * n_starts), nrow = 5L))
+starts <- list()
+run_labels <- character()
+clusters <- list()
+titles <- c(logcosh = "Log-cosh", cubic = "Cubic",
+            signed_quadratic = "Signed quadratic", logphi = "Log-Phi (alpha = 1)",
+            logphi3 = "Log-Phi (alpha = 3)")
+objectives <- list(
+  logcosh = obj_logcosh,
+  cubic = function(L) colMeans(L^3),
+  signed_quadratic = function(L) colMeans(L * abs(L) / 2),
+  logphi = function(L) colMeans(pnorm(L, log.p = TRUE)),
+  logphi3 = function(L) colMeans(pnorm(3 * L, log.p = TRUE))
+)
+fastica_contrasts <- list(
+  logcosh = list(
+    contrast = function(x) abs(x) + log1p(exp(-2 * abs(x))) - log(2),
+    derivative = tanh,
+    second_derivative = function(x) 1 - tanh(x)^2
+  ),
+  cubic = contrast_cubic(),
+  # The package uses x|x|. The positive factor of two cancels in the
+  # normalized FastICA update. Plot labels retain the x|x|/2 objective.
+  signed_quadratic = contrast_signed_square(),
+  logphi = contrast_log_phi(alpha = 1),
+  logphi3 = contrast_log_phi(alpha = 3)
+)
+for (k in pc_counts) {
+  key <- as.character(k)
+  W0 <- draws[seq_len(k), ]
+  starts[[key]] <- sweep(W0, 2, sqrt(colSums(W0^2)), "/")
+  run_labels[key] <- paste0(k, " PCs (random starts)")
+}
+forward_starts <- list()
+for (key in names(starts)) {
+  Z <- t(X[, seq_len(nrow(starts[[key]]))])
+  for (contrast in names(titles)) {
+    fit <- fastica_rank1(Z, contrast = fastica_contrasts[[contrast]],
+                         w_init = starts[[key]], n_iter = 50L)
+    grouped <- cluster_projections(fit$loadings, cutoff = 0.9)
+    clusters[[key]][[contrast]] <- grouped
+    # Use the same cluster winners and order as fastica_rank1_to_rankr().
+    ranked <- order(fit$objective, decreasing = TRUE)
+    ids <- grouped$cluster_assignments[ranked]
+    winners <- head(ranked[!is.na(ids) & !duplicated(ids)], nrow(Z))
+    forward_starts[[key]][[contrast]] <- list(
+      w = fit$w[, winners, drop = FALSE],
+      loadings = fit$loadings[, winners, drop = FALSE],
+      sizes = tabulate(grouped$cluster_assignments)[grouped$cluster_assignments[winners]]
+    )
+  }
+}
+```
+
+```{r fastica-plots, results='asis', echo=FALSE}
+plot_solver_clusters <- function(results, prefix, split_logcosh = FALSE) {
+  for (key in names(results)) {
+    rank_id <- paste(prefix, key, sep = "-")
+    cat("\n\n### ", run_labels[[key]], " {#", rank_id, " .tabset}\n\n", sep = "")
+    for (contrast in names(titles)) {
+      id <- paste(rank_id, contrast, sep = "-")
+      cat("\n\n#### ", titles[[contrast]], " {#", id, " .tabset}\n\n", sep = "")
+      fit <- results[[key]][[contrast]]
+      title <- titles[[contrast]]
+      if (!is.null(fit$joint_rank)) {
+        title <- paste0(title, " (r = ", fit$joint_rank, ")")
+        cat("Joint rank $r = ", fit$joint_rank, "$.\n\n", sep = "")
+      }
+      if (!ncol(fit$pruned_matrix)) {
+        cat("No starts met the convergence criterion.\n\n")
+        next
+      }
+      for (color_by in names(views)) {
+        cat("\n\n##### ", views[[color_by]], " {#", id, "-", color_by, "}\n\n", sep = "")
+        if (split_logcosh && contrast == "logcosh") {
+          plot_Lhat_maxima(fit, color_by = color_by)
+          plot_Lhat_minima(fit, color_by = color_by)
+        } else {
+          lhat_ggplot(fit, rep(TRUE, ncol(fit$pruned_matrix)), title,
+                      obj_fn = objectives[[contrast]], color_by = color_by)
+        }
+        cat("\n\n")
+      }
+    }
+  }
+}
+plot_solver_clusters(clusters, "fastica", split_logcosh = TRUE)
+```
+
+## Pure rank-20 FastICA {#pure-rank-20}
+
+For each PC count, all five contrasts start from the same Gaussian weight matrix. Each fit runs 500 joint FastICA updates at fixed rank $r=20$. Each panel shows one of the 20 final loading vectors across cells.
+
+```{r pure-rank20-fits}
+set.seed(3)
+joint_rank <- 20L
+pure_rank20 <- list()
+for (k in pc_counts) {
+  key <- as.character(k)
+  Z <- t(X[, seq_len(k)])
+  W0 <- matrix(rnorm(k * joint_rank), k, joint_rank)
+  for (contrast in names(titles)) {
+    fit <- skewba.alpha::fastica_rankr(
+      Z, fastica_contrasts[[contrast]], r = joint_rank, w_init = W0, n_iter = 500L
+    )
+    L <- fit$loadings
+    stopifnot(ncol(L) == joint_rank,
+              max(abs(crossprod(L) / nrow(L) - diag(joint_rank))) < 1e-8)
+    pure_rank20[[key]][[contrast]] <- list(
+      pruned_matrix = L, cluster_sizes = rep(1L, joint_rank), joint_rank = joint_rank
+    )
+  }
+}
+```
+
+```{r pure-rank20-plots, results='asis', echo=FALSE}
+plot_solver_clusters(pure_rank20, "pure-rank20")
+```
+
+## FastICA from rank 1 to rank $r$ {#rank1-to-rankr}
+
+The first plot shows the highest-objective member of each selected rank-1 cluster. The count $n$ gives the number of the 1,000 starts in that cluster (absolute correlation cutoff 0.9). The best $r$ winners initialize 500 joint updates, where $r$ is the smaller of the PC count and the number of clusters. The second plot shows the resulting orthogonal components. Component numbers follow the solver's column order through both stages, so a component can change shape or sign at the same panel position.
+
+```{r rank1-to-rankr}
+forward_fits <- list()
+for (key in names(starts)) {
+  Z <- t(X[, seq_len(nrow(starts[[key]]))])
+  for (contrast in names(titles)) {
+    initial <- forward_starts[[key]][[contrast]]
+    r <- ncol(initial$w)
+    joint <- fastica_rankr(Z, fastica_contrasts[[contrast]], r = r,
+                           w_init = initial$w, n_iter = 500L)
+    stopifnot(max(abs(crossprod(joint$w) - diag(r))) < 1e-8)
+    forward_fits[[key]][[contrast]] <- joint$loadings
+  }
+}
+```
+
+```{r rank1-to-rankr-plots, results='asis', echo=FALSE}
+plot_stage <- function(L, stage, contrast, color_by, labels = paste("Component", seq_len(ncol(L)))) {
+  group <- sample_info[[color_by]]
+  palette <- if (color_by == "celltype") celltype_palette else donor_palette
+  labels <- paste(labels, "obj:", round(objectives[[contrast]](L), 3))
+  cat("\n\n**", stage, "**\n\n", sep = "")
+  plots <- ica_loading_panels(L, labels, group, order(sample_info$celltype), palette,
+    views[[color_by]], stage, point_size = 1, legend_point_size = 4.5)
+  for (p in plots) print(p)
+  cat("\n\n")
+}
+
+hybrid_heading <- function(level, label, id, tabs = FALSE) {
+  cat("\n\n", strrep("#", level), " ", label, " {#", id,
+      if (tabs) " .tabset", "}\n\n", sep = "")
+}
+
+for (key in names(forward_fits)) {
+  pc_id <- paste0("rank1-to-rankr-", key)
+  hybrid_heading(3, run_labels[[key]], pc_id, TRUE)
+  for (contrast in names(titles)) {
+    id <- paste(pc_id, contrast, sep = "-")
+    initial <- forward_starts[[key]][[contrast]]
+    final <- forward_fits[[key]][[contrast]]
+    labels <- paste("Component", seq_len(ncol(final)))
+    hybrid_heading(4, paste0(titles[[contrast]], " (r = ", ncol(final), ")"), id, TRUE)
+    for (color_by in names(views)) {
+      hybrid_heading(5, views[[color_by]], paste(id, color_by, sep = "-"))
+      plot_stage(initial$loadings, "1. Clustered rank-1 fit", contrast, color_by,
+                 paste0(labels, " (n=", initial$sizes, ")"))
+      plot_stage(final, "2. Joint rank-r fit", contrast, color_by, labels)
+    }
+  }
+}
+```
+
+## FastICA from rank $r$ to rank 1 {#rankr-to-rank1}
+
+Each of the five run tabs shows the joint fit after 500 updates, followed by 50 independent rank-1 updates from those same columns. Panel positions follow each starting component. The pooled tab clusters all $5r$ refined directions at absolute correlation 0.9 and identifies the run and component used as each representative.
+
+```{r rankr-to-rank1}
+set.seed(2)
+reverse_fits <- list()
+for (key in names(starts)) {
+  k <- nrow(starts[[key]])
+  Z <- t(X[, seq_len(k)])
+  joint_starts <- replicate(5L, matrix(rnorm(k * k), k, k), simplify = FALSE)
+  for (contrast in names(titles)) {
+    r <- ncol(forward_fits[[key]][[contrast]])
+    runs <- lapply(joint_starts, function(W0) {
+      joint <- fastica_rankr(Z, fastica_contrasts[[contrast]], r = r,
+                             w_init = W0[, seq_len(r), drop = FALSE], n_iter = 500L)
+      refined <- fastica_rank1(Z, fastica_contrasts[[contrast]],
+                               w_init = joint$w, n_iter = 50L)
+      list(joint = joint$loadings, refined = refined$loadings)
+    })
+    pooled <- cluster_projections(do.call(cbind, lapply(runs, "[[", "refined")), cutoff = 0.9)
+    stopifnot(sum(pooled$cluster_sizes) == length(runs) * r)
+    reverse_fits[[key]][[contrast]] <- list(runs = runs, pooled = pooled)
+  }
+}
+```
+
+```{r rankr-to-rank1-plots, results='asis', echo=FALSE}
+for (key in names(reverse_fits)) {
+  pc_id <- paste0("rankr-to-rank1-", key)
+  hybrid_heading(3, run_labels[[key]], pc_id, TRUE)
+  for (contrast in names(titles)) {
+    id <- paste(pc_id, contrast, sep = "-")
+    result <- reverse_fits[[key]][[contrast]]
+    r <- ncol(result$runs[[1]]$joint)
+    hybrid_heading(4, paste0(titles[[contrast]], " (r = ", r, ")"), id, TRUE)
+    for (color_by in names(views)) {
+      view_id <- paste(id, color_by, sep = "-")
+      hybrid_heading(5, views[[color_by]], view_id, TRUE)
+      for (i in seq_along(result$runs)) {
+        hybrid_heading(6, paste("Run", i), paste0(view_id, "-run-", i))
+        plot_stage(result$runs[[i]]$joint, "1. Joint rank-r fit", contrast, color_by)
+        plot_stage(result$runs[[i]]$refined, "2. Independent rank-1 fits", contrast, color_by)
+      }
+      hybrid_heading(6, "Pooled rank-1 clusters", paste0(view_id, "-pooled"))
+      pooled <- result$pooled
+      index <- pooled$kept_indices - 1L
+      labels <- sprintf("Run %d, component %d (n=%d)", index %/% r + 1L,
+                        index %% r + 1L, pooled$cluster_sizes)
+      plot_stage(pooled$pruned_matrix, "Clustered rank-1 fits across runs", contrast,
+                 color_by, labels)
+    }
+  }
+}
+```
+
+## Projected gradient ascent
+
+This section uses the projected-gradient solver in `code/ica_functions.R`. Its update is
+
+$$
+\boldsymbol{w}_{\mathrm{new}}
+=
+\frac{
+\boldsymbol{w}+\eta(\boldsymbol{I}-\boldsymbol{ww}^\top)\nabla G(\boldsymbol{w})
+}{
+\|\boldsymbol{w}+\eta(\boldsymbol{I}-\boldsymbol{ww}^\top)\nabla G(w)\|_2
+}.
+$$
+
+
+```{r projected-gradient}
+source(file.path(root, "code", "ica_functions.R"), local = TRUE)
+solver_contrasts <- c(logcosh = "logcosh", cubic = "cubic", signed_quadratic = "abs",
+                      logphi = "logphi", logphi3 = "logphi")
+fit_and_cluster <- function(solver) {
+  fits <- clusters <- list()
+  for (key in names(starts)) {
+    Z <- t(X[, seq_len(nrow(starts[[key]]))])
+    for (contrast in names(solver_contrasts)) {
+      fit <- solver(Z, starts[[key]], solver_contrasts[[contrast]], tol = 1e-6,
+                    alpha = if (contrast == "logphi3") 3 else 1)
+      # Cell loadings can be recovered from Z and W for any start.
+      fits[[key]][[contrast]] <- fit[c("W", "diagnostics", "trace")]
+      converged <- fit$diagnostics$status == "converged"
+      loadings <- crossprod(Z, fit$W[, converged, drop = FALSE])
+      clusters[[key]][[contrast]] <- cluster_projections(loadings, cutoff = 0.9)
+    }
+  }
+  list(fits = fits, clusters = clusters)
+}
+pg_results <- fit_and_cluster(fit_rank1_pg)
+pg_fits <- pg_results$fits
+pg_clusters <- pg_results$clusters
+```
+
+
+```{r projected-gradient-plots, results='asis', echo=FALSE}
+plot_solver_clusters(pg_clusters, "pg")
+```
