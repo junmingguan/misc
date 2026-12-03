@@ -1,0 +1,167 @@
+<script type="text/x-mathjax-config">
+  MathJax.Hub.Config({
+    TeX: {
+      equationNumbers: {
+        autoNumber: "AMS"
+      }
+    }
+  });
+</script>
+
+<script>
+(function () {
+  var theoremTypes = [
+    { className: "theorem", prefixes: ["thm"], label: "Theorem" },
+    { className: "lemma", prefixes: ["lem"], label: "Lemma" },
+    { className: "proposition", prefixes: ["prop", "prp"], label: "Proposition" },
+    { className: "remark", prefixes: ["rem"], label: "Remark" }
+  ];
+
+  function getType(block) {
+    for (var i = 0; i < theoremTypes.length; i += 1) {
+      if (block.classList.contains(theoremTypes[i].className)) {
+        return theoremTypes[i];
+      }
+    }
+    return null;
+  }
+
+  function addAlias(refs, alias, target) {
+    if (alias && !refs[alias]) {
+      refs[alias] = target;
+    }
+  }
+
+  function addAliases(refs, id, type, target) {
+    addAlias(refs, id, target);
+    addAlias(refs, id.replace(/:/g, "-"), target);
+
+    for (var i = 0; i < type.prefixes.length; i += 1) {
+      var prefix = type.prefixes[i];
+      var prefixPattern = new RegExp("^" + prefix + "[:-]");
+      var bareId = id.replace(prefixPattern, "");
+
+      addAlias(refs, prefix + "-" + bareId, target);
+      addAlias(refs, prefix + ":" + bareId, target);
+    }
+  }
+
+  function makeLink(ref) {
+    var link = document.createElement("a");
+    link.href = "#" + ref.id;
+    link.className = "theorem-ref";
+    link.textContent = ref.label + " " + ref.number;
+    return link;
+  }
+
+  function replaceCitationSpan(span, refs) {
+    var citeIds = (span.getAttribute("data-cites") || "").trim().split(/\s+/);
+    var replacements = citeIds.map(function (id) {
+      return refs[id];
+    });
+
+    if (!replacements.length || replacements.some(function (ref) { return !ref; })) {
+      return;
+    }
+
+    var fragment = document.createDocumentFragment();
+    replacements.forEach(function (ref, index) {
+      if (index > 0) {
+        fragment.appendChild(document.createTextNode(", "));
+      }
+      fragment.appendChild(makeLink(ref));
+    });
+    span.parentNode.replaceChild(fragment, span);
+  }
+
+  function replaceTextRefs(node, refs) {
+    var pattern = /\\?@ref\(([^)]+)\)|[@#]((?:thm|lem|prop|prp|rem)[:-][A-Za-z0-9_-]+)/g;
+    var text = node.nodeValue;
+    var match;
+    var lastIndex = 0;
+    var fragment = document.createDocumentFragment();
+
+    while ((match = pattern.exec(text)) !== null) {
+      var id = match[1] || match[2];
+      var ref = refs[id];
+
+      if (!ref) {
+        continue;
+      }
+
+      fragment.appendChild(document.createTextNode(text.slice(lastIndex, match.index)));
+      fragment.appendChild(makeLink(ref));
+      lastIndex = pattern.lastIndex;
+    }
+
+    if (lastIndex === 0) {
+      return;
+    }
+
+    fragment.appendChild(document.createTextNode(text.slice(lastIndex)));
+    node.parentNode.replaceChild(fragment, node);
+  }
+
+  function shouldSkip(node) {
+    var parent = node.parentElement;
+    return parent && parent.closest("a, code, pre, script, style, textarea, .math");
+  }
+
+  function replacePlainTextRefs(root, refs) {
+    var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+      acceptNode: function (node) {
+        return shouldSkip(node) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT;
+      }
+    });
+    var nodes = [];
+    var node;
+
+    while ((node = walker.nextNode())) {
+      nodes.push(node);
+    }
+    nodes.forEach(function (textNode) {
+      replaceTextRefs(textNode, refs);
+    });
+  }
+
+  function buildRefs() {
+    var refs = {};
+    var blocks = document.querySelectorAll(".theorem, .lemma, .proposition, .remark");
+
+    blocks.forEach(function (block, index) {
+      var type = getType(block);
+
+      if (!type || !block.id) {
+        return;
+      }
+
+      var ref = {
+        id: block.id,
+        label: type.label,
+        number: index + 1
+      };
+
+      block.setAttribute("data-theorem-number", ref.number);
+      addAliases(refs, block.id, type, ref);
+    });
+
+    return refs;
+  }
+
+  function initTheoremRefs() {
+    var refs = buildRefs();
+    var citationSpans = document.querySelectorAll("span.citation[data-cites]");
+
+    citationSpans.forEach(function (span) {
+      replaceCitationSpan(span, refs);
+    });
+    replacePlainTextRefs(document.body, refs);
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initTheoremRefs);
+  } else {
+    initTheoremRefs();
+  }
+}());
+</script>
