@@ -11,6 +11,18 @@ knitr::opts_chunk$set(include = FALSE, message = FALSE, warning = FALSE)
 library(data.table)
 library(ggplot2)
 
+# workflowr clears analysis/figure when any site build finishes.
+# Keep this report's figures private until every panel has rendered.
+knit_dir <- knitr::opts_knit$get("output.dir")
+site_dir <- file.path(knit_dir, rmarkdown::site_config(knit_dir)$output_dir)
+figure_stage <- tempfile("geuvadis-figures-")
+dir.create(figure_stage)
+knitr::opts_knit$set(base.dir = figure_stage)
+site_plot_hook <- knitr::knit_hooks$get("plot")
+knitr::knit_hooks$set(plot = function(x, options) {
+  xfun::in_dir(knit_dir, site_plot_hook(x, options))
+})
+
 root <- if (dir.exists("data/GEUVADIS")) "." else ".."
 data_dir <- file.path(root, "data", "GEUVADIS")
 output_dir <- file.path(root, "output", "GEUVADIS")
@@ -273,7 +285,7 @@ plot_strategies <- function(fits, info, prefix, level) {
           # Write pages individually so knitr does not retain all recorded plots in memory.
           for (page in seq_along(plots)) {
             path <- knitr::fig_path(paste0("-", view_id, "-", key, "-", page, ".png"))
-            xfun::in_dir(knitr::opts_knit$get("output.dir"), {
+            xfun::in_dir(figure_stage, {
               dir.create(dirname(path), recursive = TRUE, showWarnings = FALSE)
               ggsave(path, plots[[page]], width = 13, height = 8, dpi = 100)
             })
@@ -436,6 +448,17 @@ for (method in names(matches)) {
       cat("\n\n")
     }
   }
+}
+```
+
+```{r publish-figures, include=FALSE}
+figure_dir <- knitr::opts_current$get("fig.path")
+images <- list.files(file.path(figure_stage, figure_dir), pattern = "[.]png$", full.names = TRUE)
+stopifnot(length(images) > 0L)
+for (parent in unique(c(site_dir, knit_dir))) {
+  target <- file.path(parent, figure_dir)
+  dir.create(target, recursive = TRUE, showWarnings = FALSE)
+  stopifnot(all(file.copy(images, target, overwrite = TRUE)))
 }
 ```
 
