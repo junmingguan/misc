@@ -1,0 +1,483 @@
+---
+title: "GEUVADIS analysis"
+author: "Junming Guan"
+output: workflowr::wflow_html
+editor_options:
+  chunk_output_type: console
+---
+
+```{r setup, message=FALSE, warning=FALSE, include=FALSE}
+knitr::opts_chunk$set(include = FALSE, message = FALSE, warning = FALSE)
+library(data.table)
+library(ggplot2)
+
+# workflowr clears analysis/figure when any site build finishes.
+# Keep this report's figures private until every panel has rendered.
+knit_dir <- knitr::opts_knit$get("output.dir")
+site_dir <- file.path(knit_dir, rmarkdown::site_config(knit_dir)$output_dir)
+figure_stage <- tempfile("geuvadis-figures-")
+dir.create(figure_stage)
+knitr::opts_knit$set(base.dir = figure_stage)
+site_plot_hook <- knitr::knit_hooks$get("plot")
+knitr::knit_hooks$set(plot = function(x, options) {
+  xfun::in_dir(knit_dir, site_plot_hook(x, options))
+})
+
+root <- if (dir.exists("data/GEUVADIS")) "." else ".."
+data_dir <- file.path(root, "data", "GEUVADIS")
+output_dir <- file.path(root, "output", "GEUVADIS")
+dir.create(data_dir, recursive = TRUE, showWarnings = FALSE)
+dir.create(output_dir, recursive = TRUE, showWarnings = FALSE)
+options(timeout = max(600, getOption("timeout")))
+
+base_url <- paste0("https://ftp.ebi.ac.uk/pub/databases/microarray/data/",
+                   "experiment/GEUV/E-GEUV-3/analysis_results/")
+sources <- data.frame(
+  file = c("GD660.GeneQuantRPKM.txt.gz", "E-GEUV-1.sdrf.txt",
+           "GeuvadisRNASeqAnalysisFiles_README.txt"),
+  url = c(paste0(base_url, "GD660.GeneQuantRPKM.txt.gz"),
+          "https://www.ebi.ac.uk/biostudies/files/E-GEUV-1/E-GEUV-1.sdrf.txt",
+          paste0(base_url, "GeuvadisRNASeqAnalysisFiles_README.txt")),
+  md5 = c("ce63c146d5a76b076374e2c0e7995e4a", "7187e032d87cb1e91aea1d2dc99e22e7",
+          "97c7c5febe0d33dca9900ae58f18bea7")
+)
+for (i in seq_len(nrow(sources))) {
+  path <- file.path(data_dir, sources$file[i])
+  if (!file.exists(path)) download.file(sources$url[i], path, mode = "wb")
+  stopifnot(unname(tools::md5sum(path)) == sources$md5[i])
+}
+metadata <- fread(file.path(data_dir, sources$file[2]), data.table = FALSE)
+```
+
+```{r select-samples, include=FALSE}
+sample_info <- unique(metadata[, c(
+  "Source Name", "Assay Name", "Characteristics[ancestry category]",
+  "Characteristics[sex]", "Characteristics[laboratory]"
+)])
+names(sample_info) <- c("sample_id", "assay_id", "population_label", "sex", "lab")
+pop_codes <- c(Utah = "CEU", Finnish = "FIN", British = "GBR",
+               Tuscan = "TSI", Yoruba = "YRI")
+sample_info$population <- unname(pop_codes[sample_info$population_label])
+sample_info$lab <- as.character(sample_info$lab)
+rownames(sample_info) <- NULL
+stopifnot(nrow(sample_info) == 462L,
+          !anyDuplicated(sample_info$sample_id),
+          !anyDuplicated(sample_info$assay_id),
+          !anyNA(sample_info), all(as.matrix(sample_info) != ""))
+expected_populations <- c(CEU = 91L, FIN = 95L, GBR = 94L, TSI = 93L, YRI = 89L)
+stopifnot(all(table(sample_info$population)[names(expected_populations)] ==
+                expected_populations))
+
+annotation_cols <- c("TargetID", "Gene_Symbol", "Chr", "Coord")
+release_file <- file.path(data_dir, sources$file[1])
+assay_ids <- sort(setdiff(names(fread(release_file, nrows = 0)), annotation_cols), method = "radix")
+assay_parts <- tstrsplit(assay_ids, ".", fixed = TRUE)
+assays_by_donor <- split(assay_ids, assay_parts[[1]])
+lab_by_assay <- setNames(assay_parts[[2]], assay_ids)
+stopifnot(setequal(names(assays_by_donor), sample_info$sample_id),
+          identical(unname(lab_by_assay[sample_info$assay_id]), sample_info$lab),
+          all(lab_by_assay %in% as.character(1:7)))
+
+# Keep the original donor exclusions and their published assays for the QC check.
+excluded_ids <- c("HG00362", "NA18907")
+retained <- !sample_info$sample_id %in% excluded_ids
+assay_seed <- 2026L
+set.seed(assay_seed)
+sample_info$assay_id[retained] <- vapply(assays_by_donor[sample_info$sample_id[retained]],
+  function(ids) {
+    if (length(ids) == 1L) return(ids)
+    ids[sample.int(length(ids), 1L)]
+  }, character(1))
+sample_info$lab <- unname(lab_by_assay[sample_info$assay_id])
+stopifnot(identical(sub("[.].*", "", sample_info$assay_id), sample_info$sample_id))
+
+rpkm_df <- fread(release_file, select = c(annotation_cols, sample_info$assay_id), data.table = FALSE)
+gene_info <- rpkm_df[, annotation_cols]
+names(gene_info) <- c("gene_id", "gencode_id", "chromosome", "coord")
+stopifnot(all(sample_info$assay_id %in% names(rpkm_df)),
+          !anyDuplicated(gene_info$gene_id))
+rpkm <- as.matrix(rpkm_df[, sample_info$assay_id, drop = FALSE])
+dimnames(rpkm) <- list(gene_info$gene_id, sample_info$sample_id)
+stopifnot(all(is.finite(rpkm)), all(rpkm >= 0))
+```
+
+```{r chromosome-qc, include=FALSE}
+nonzero_by_chr <- sapply(as.character(1:22), function(chr)
+  colSums(rpkm[gene_info$chromosome == chr, , drop = FALSE] > 0))
+gaps <- which(nonzero_by_chr == 0, arr.ind = TRUE)
+stopifnot(nrow(gaps) == 2L, setequal(rownames(nonzero_by_chr)[gaps[, 1]], excluded_ids))
+exclusion_info <- sample_info[match(excluded_ids, sample_info$sample_id), ]
+exclusion_info$chromosome <- c("22", "4")
+exclusion_info$genes_on_chromosome <- vapply(exclusion_info$chromosome,
+  function(chr) sum(gene_info$chromosome == chr), integer(1))
+stopifnot(all(vapply(seq_along(excluded_ids), function(j)
+  all(rpkm[gene_info$chromosome == exclusion_info$chromosome[j], excluded_ids[j]] == 0), logical(1))))
+exclusion_info$reason <- "All genes on this autosome have zero RPKM in the selected assay"
+fwrite(exclusion_info, file.path(output_dir, "excluded_assays.tsv"), sep = "\t")
+```
+
+```{r preprocess-cohorts, include=FALSE}
+preprocess_samples <- function(rpkm, gene_info, sample_info) {
+  stopifnot(all(colSums(rpkm) > 0))
+  tpm <- sweep(rpkm, 2, colSums(rpkm), "/") * 1e6
+  stopifnot(max(abs(colSums(tpm) - 1e6)) < 1e-6)
+
+  gene_info$median_tpm <- apply(tpm, 1, median)
+  keep <- gene_info$chromosome %in% as.character(1:22) & gene_info$median_tpm > 1
+  gene_info <- gene_info[keep, ]
+  log_tpm <- t(log2(tpm[keep, , drop = FALSE] + 0.1))
+  variable <- apply(log_tpm, 2, sd) > 0
+  gene_info <- gene_info[variable, ]
+  log_tpm <- log_tpm[, variable, drop = FALSE]
+  X <- scale(log_tpm, center = TRUE, scale = TRUE)
+
+  stopifnot(identical(rownames(X), sample_info$sample_id),
+            identical(colnames(X), gene_info$gene_id),
+            all(is.finite(X)), max(abs(colMeans(X))) < 1e-10)
+
+  pca <- eigen(tcrossprod(X), symmetric = TRUE)
+  eigenvalues <- pca$values
+  stopifnot(min(eigenvalues) > -1e-10 * max(eigenvalues))
+  pca_variance <- data.frame(PC = seq_len(min(nrow(X) - 1L, ncol(X))))
+  pca_variance$proportion <- pmax(eigenvalues[pca_variance$PC], 0) / sum(X^2)
+  pca_variance$cumulative <- cumsum(pca_variance$proportion)
+  stopifnot(abs(sum(pca_variance$proportion) - 1) < 1e-10)
+  list(X = X, sample_info = sample_info, gene_info = gene_info,
+       U = pca$vectors[, seq_len(K), drop = FALSE],
+       d = sqrt(eigenvalues[seq_len(K)]), pca_variance = pca_variance)
+}
+K <- 20L
+input <- preprocess_samples(rpkm[, retained, drop = FALSE], gene_info, sample_info[retained, ])
+stopifnot(nrow(input$X) == 460L)
+expression_dir <- file.path(output_dir, paste0("random_assay_seed", assay_seed))
+dir.create(expression_dir, recursive = TRUE, showWarnings = FALSE)
+fwrite(input$pca_variance, file.path(expression_dir, "pca_variance_explained.tsv"), sep = "\t")
+fwrite(input$sample_info, file.path(expression_dir, "retained_samples.tsv"), sep = "\t")
+
+repeats <- assays_by_donor[lengths(assays_by_donor) > 1L]
+repeat_info <- sample_info[match(names(repeats), sample_info$sample_id), ]
+in_ica <- repeat_info$sample_id %in% input$sample_info$sample_id
+roster <- data.frame(donor_id = repeat_info$sample_id, population = repeat_info$population,
+  in_ica_analysis = in_ica, assay_count = lengths(repeats),
+  ica_assay = ifelse(in_ica, repeat_info$assay_id, NA_character_),
+  all_assay_ids = vapply(repeats, paste, character(1), collapse = ", "))
+fwrite(roster[order(!in_ica, roster$donor_id), ], file.path(output_dir, "repeated_assay_donors.tsv"),
+       sep = "\t")
+```
+
+```{r fastica-setup}
+# remotes::install_github("junmingguan/skewba.alpha")
+library(skewba.alpha)
+source(file.path(root, "code", "ica_functions.R"), local = TRUE) # projected gradient
+source(file.path(root, "code", "ica_loading_plots.R"), local = TRUE)
+
+set.seed(1)
+n_starts <- 1000L
+draws <- matrix(rnorm(K * n_starts), K, n_starts)
+starts <- sweep(draws, 2, sqrt(colSums(draws^2)), "/")
+set.seed(2)
+reverse_starts <- replicate(5L, matrix(rnorm(K * K), K, K), simplify = FALSE)
+set.seed(3)
+pure_start <- matrix(rnorm(K * K), K, K)
+
+titles <- c(logcosh = "Log-cosh", cubic = "Cubic", abs = "Signed quadratic",
+            logphi1 = "Log-Phi (alpha = 1)", logphi2 = "Log-Phi (alpha = 2)",
+            logphi3 = "Log-Phi (alpha = 3)")
+contrasts <- list(
+  logcosh = list(contrast = function(x) abs(x) + log1p(exp(-2 * abs(x))) - log(2),
+                 derivative = tanh, second_derivative = function(x) 1 - tanh(x)^2),
+  cubic = contrast_cubic(), abs = contrast_signed_square(),
+  logphi1 = contrast_log_phi(alpha = 1), logphi2 = contrast_log_phi(alpha = 2),
+  logphi3 = contrast_log_phi(alpha = 3)
+)
+
+whiten_pcs <- function(U, ids) {
+  Z <- sqrt(length(ids)) * t(U)
+  dimnames(Z) <- list(paste0("PC", seq_len(K)), ids)
+  stopifnot(nrow(Z) == K, max(abs(rowMeans(Z))) < 1e-8,
+            max(abs(tcrossprod(Z) / length(ids) - diag(K))) < 1e-8)
+  Z
+}
+
+fit_strategies <- function(Z, method) {
+  contrast <- contrasts[[method]]
+  rank1 <- fastica_rank1(Z, contrast, w_init = starts, n_iter = 50L)
+  clustered <- cluster_projections(rank1$loadings, cutoff = 0.9)
+  ranked <- order(rank1$objective, decreasing = TRUE)
+  ids <- clustered$cluster_assignments[ranked]
+  winners <- head(ranked[!is.na(ids) & !duplicated(ids)], nrow(Z))
+  stopifnot(length(winners) > 0L, sum(clustered$cluster_sizes) == n_starts)
+
+  joint_fit <- function(W0) {
+    joint <- fastica_rankr(Z, contrast, r = ncol(W0), w_init = W0, n_iter = 500L)
+    stopifnot(max(abs(crossprod(joint$loadings) / ncol(Z) - diag(ncol(W0)))) < 1e-8)
+    joint
+  }
+  pure <- joint_fit(pure_start)
+  forward <- joint_fit(rank1$w[, winners, drop = FALSE])
+  reverse <- lapply(reverse_starts, function(W0) {
+    joint <- joint_fit(W0)
+    refined <- fastica_rank1(Z, contrast, w_init = joint$w, n_iter = 50L)
+    stopifnot(ncol(joint$w) == K, ncol(refined$loadings) == K)
+    list(joint = joint, refined = refined)
+  })
+  pooled <- cluster_projections(do.call(cbind, lapply(reverse, function(run) run$refined$loadings)),
+                                cutoff = 0.9)
+  stopifnot(sum(pooled$cluster_sizes) == length(reverse) * K)
+
+  logphi <- startsWith(method, "logphi")
+  pg <- fit_rank1_pg(Z, starts, if (logphi) "logphi" else method, tol = 1e-6,
+                     alpha = if (logphi) as.integer(sub("logphi", "", method)) else 1)
+  ok <- pg$diagnostics$status == "converged"
+  pg_clusters <- cluster_projections(crossprod(Z, pg$W[, ok, drop = FALSE]), cutoff = 0.9)
+  list(rank1 = rank1, clustered = clustered, pure = pure, winners = winners,
+       forward = forward, reverse = reverse, pooled = pooled, pg = pg, pg_clusters = pg_clusters)
+}
+
+dataset_fits <- function(Z, folder) {
+  dir.create(folder, recursive = TRUE, showWarnings = FALSE)
+  fit_file <- file.path(folder, "skewba_strategies.rds")
+  fits <- lapply(names(titles), function(method) fit_strategies(Z, method))
+  names(fits) <- names(titles)
+  saveRDS(list(Z = Z, starts = starts, reverse_starts = reverse_starts, pure_start = pure_start,
+               package_sha = utils::packageDescription("skewba.alpha")$RemoteSha, fits = fits),
+          fit_file)
+  fits
+}
+
+donor_point_size <- 1.8
+palettes <- list(
+  population = c(CEU = "#0072CE", FIN = "#E63B20", GBR = "#008450",
+                 TSI = "#9029B8", YRI = "#E68400"),
+  lab = c("1" = "#0072CE", "2" = "#E63B20", "3" = "#008450", "4" = "#9029B8",
+          "5" = "#E68400", "6" = "#D82085", "7" = "#403B3A"))
+strategy_titles <- c(rank1 = "Rank-1 FastICA", pure = "Pure rank-20 FastICA",
+                     forward = "Rank 1 to rank r", reverse = "Rank 20 to rank 1",
+                     pg = "Projected gradient")
+tab_heading <- function(level, label, id, tabset = FALSE) {
+  cat("\n\n", strrep("#", level), " ", label, " {#", id,
+      if (tabset) " .tabset", "}\n\n", sep = "")
+}
+
+plot_strategies <- function(fits, info, prefix, level) {
+  person_order <- with(info, order(population, as.integer(lab), sex, sample_id))
+  for (strategy in names(strategy_titles)) {
+    strategy_id <- paste(prefix, strategy, sep = "-")
+    tab_heading(level, strategy_titles[[strategy]], strategy_id, TRUE)
+    for (method in names(fits)) {
+      fit <- fits[[method]]
+      method_id <- paste(strategy_id, method, sep = "-")
+      tab_heading(level + 1L, titles[[method]], method_id, TRUE)
+      for (view in names(palettes)) {
+        view_id <- paste(method_id, view, sep = "-")
+        tab_heading(level + 2L, tools::toTitleCase(view), view_id)
+        panel <- function(L, title, key, labels = paste("Component", seq_len(ncol(L)))) {
+          if (!ncol(L)) {
+            cat("No starts met the convergence criterion.\n\n")
+            return(invisible(NULL))
+          }
+          stopifnot(identical(rownames(L), info$sample_id))
+          objective <- colMeans(contrasts[[method]]$contrast(L))
+          if (method == "abs") objective <- objective / 2
+          labels <- sprintf("%s  obj=%.3f", labels, objective)
+          plots <- ica_loading_panels(L, labels, info[[view]], person_order, palettes[[view]],
+            tools::toTitleCase(view), title, point_size = donor_point_size, legend_point_size = 4.5)
+          # Write pages individually so knitr does not retain all recorded plots in memory.
+          for (page in seq_along(plots)) {
+            path <- knitr::fig_path(paste0("-", view_id, "-", key, "-", page, ".png"))
+            xfun::in_dir(figure_stage, {
+              dir.create(dirname(path), recursive = TRUE, showWarnings = FALSE)
+              ggsave(path, plots[[page]], width = 13, height = 8, dpi = 100)
+            })
+            cat("\n\n![", title, "](", path, "){width=100%}\n\n", sep = "")
+          }
+        }
+        if (strategy %in% c("rank1", "pg")) {
+          group <- if (strategy == "rank1") fit$clustered else fit$pg_clusters
+          if (strategy == "pg") cat(sum(group$cluster_sizes), "of", n_starts, "starts converged.\n\n")
+          panel(group$pruned_matrix, strategy_titles[[strategy]], "clusters",
+                paste0("Cluster ", seq_along(group$cluster_sizes), " (n=", group$cluster_sizes, ")"))
+        } else if (strategy == "pure") {
+          panel(fit$pure$loadings, "Joint rank-20 fit", "pure")
+        } else if (strategy == "forward") {
+          w <- fit$winners
+          sizes <- tabulate(fit$clustered$cluster_assignments)[fit$clustered$cluster_assignments[w]]
+          labels <- sprintf("Component %d (n=%d)", seq_along(w), sizes)
+          panel(fit$rank1$loadings[, w, drop = FALSE], "1. Selected rank-1 clusters", "initial", labels)
+          panel(fit$forward$loadings, "2. Joint rank-r fit", "final")
+        } else {
+          for (i in seq_along(fit$reverse)) {
+            cat("\n\n<details", if (i == 1L) " open", "><summary>Run ", i,
+                "</summary>\n\n", sep = "")
+            run <- fit$reverse[[i]]
+            panel(run$joint$loadings, "1. Joint rank-20 fit", paste0("joint-", i))
+            panel(run$refined$loadings, "2. Independent rank-1 fits", paste0("refined-", i))
+            cat("\n\n</details>\n\n")
+          }
+          pooled <- fit$pooled
+          index <- pooled$kept_indices - 1L
+          labels <- sprintf("Run %d, comp %d (n=%d)", index %/% K + 1L, index %% K + 1L,
+                            pooled$cluster_sizes)
+          panel(pooled$pruned_matrix, "Refined rank-1 clusters across five runs", "pooled", labels)
+        }
+      }
+    }
+  }
+}
+```
+
+We use one assay per donor. For donors with repeated measurements, we draw one assay uniformly at random and use it throughout the analysis.
+
+We retain 20 whitened PCs and run the following procedures:
+
+- rank-1 fastICA with $\log \cosh$, $x|x|$, $x^3$, $\log \Phi$ w/ $\alpha=1,2,3$; 1000 random starts;
+- rank-20 fastICA; 5 random starts;
+- 1000 rank-1 init for rank-r fastICA;
+- For each contrast, run five rank-20 FastICA fits from random starts. Each of the 20 components initializes an independent rank-1 fit, giving 100 rank-1 fits per contrast.
+
+## Gene expression in 460 donors {.tabset}
+
+```{r expression-fastica, include=TRUE, echo=FALSE, results='asis', fig.width=13, fig.height=8, out.width='100%'}
+info <- input$sample_info
+Z <- whiten_pcs(input$U, info$sample_id)
+U <- t(Z) / sqrt(nrow(info))
+rank_dir <- file.path(expression_dir, paste0("pc", K))
+dir.create(rank_dir, recursive = TRUE, showWarnings = FALSE)
+saveRDS(list(dataset = "GEUVADIS_random_assay_460", assay_seed = assay_seed,
+             X = input$X, sample_info = info, gene_info = input$gene_info,
+             U = U, d = input$d, P = tcrossprod(U), X1 = Z, K = K,
+             pca_variance = input$pca_variance, sources = sources),
+        file.path(rank_dir, "GEUVADIS_preprocessed.rds"))
+fits <- dataset_fits(Z, rank_dir)
+plot_strategies(fits, info, "expression", level = 3L)
+```
+
+## Stability selection {.tabset}
+
+We check stability by splitting by two random gene sets and rerun the above procedures.
+
+```{r random-gene-fastica, include=TRUE, echo=FALSE, results='asis', fig.width=13, fig.height=8, out.width='100%'}
+fit_gene_set <- function(X_set, folder, title, id) {
+  pca <- eigen(tcrossprod(X_set), symmetric = TRUE)
+  stopifnot(pca$values[K] > 0)
+  Z <- whiten_pcs(pca$vectors[, seq_len(K), drop = FALSE], rownames(X_set))
+  fits <- dataset_fits(Z, folder)
+  tab_heading(3L, title, id, TRUE)
+  plot_strategies(fits, info, id, level = 4L)
+  invisible(lapply(fits, function(fit) fit$clustered$pruned_matrix))
+}
+
+set.seed(42)
+gene_ids <- colnames(input$X)
+half <- rep("B", length(gene_ids))
+half[sample.int(length(gene_ids), length(gene_ids) %/% 2L)] <- "A"
+random_dir <- file.path(rank_dir, "random_gene_halves")
+dir.create(random_dir, recursive = TRUE, showWarnings = FALSE)
+fwrite(data.frame(gene_id = gene_ids, half = half),
+       file.path(random_dir, "gene_partition.tsv"), sep = "\t")
+representatives <- list()
+for (set in c("A", "B")) {
+  representatives[[set]] <- fit_gene_set(
+    input$X[, half == set, drop = FALSE], file.path(random_dir, set),
+    paste("Half", set), paste0("random-genes-", set))
+}
+
+
+```
+
+### Rank-1 agreement {#random-genes-agreement .tabset}
+
+We match a solution cluster representative from one gene set to a representative from the other, and plot pairs with $|r|>=0.9$.
+
+```{r rank1-matches, include=TRUE, echo=FALSE, results='asis'}
+matches <- lapply(names(titles), function(method) {
+  a <- representatives$A[[method]]
+  b <- representatives$B[[method]]
+  stopifnot(identical(rownames(a), info$sample_id), identical(rownames(b), info$sample_id))
+  correlation <- cor(a, b)
+  similarity <- abs(correlation)
+  best_b <- max.col(similarity, ties.method = "first")
+  best_a <- max.col(t(similarity), ties.method = "first")
+  i <- seq_len(ncol(a))
+  r <- correlation[cbind(i, best_b)]
+  keep <- best_a[best_b] == i & abs(r) >= 0.9
+  data.frame(a = i[keep], b = best_b[keep], r = r[keep])
+})
+names(matches) <- names(titles)
+agreement <- data.frame(contrast = unname(titles),
+                        a = vapply(representatives$A, ncol, integer(1)),
+                        b = vapply(representatives$B, ncol, integer(1)),
+                        matched = vapply(matches, nrow, integer(1)))
+print(knitr::kable(agreement, row.names = FALSE,
+                   col.names = c("Contrast", "Half A clusters", "Half B clusters", "Matched pairs")))
+```
+
+```{r matched-loading-plots, include=TRUE, echo=FALSE, results='asis', fig.width=13, fig.height=8, out.width='100%'}
+donor_order <- with(info, order(population, as.integer(lab), sex, sample_id))
+for (method in names(matches)) {
+  pairs <- matches[[method]]
+  id <- paste0("agreement-", method)
+  tab_heading(4L, titles[[method]], id, TRUE)
+  if (!nrow(pairs)) {
+    cat("No pairs met the matching criterion.\n\n")
+    next
+  }
+  pair_labels <- setNames(sprintf("r = %.3f", pairs$r), seq_len(nrow(pairs)))
+  a <- representatives$A[[method]][donor_order, pairs$a, drop = FALSE]
+  b <- representatives$B[[method]][donor_order, pairs$b, drop = FALSE]
+  b <- sweep(b, 2, sign(pairs$r), "*")
+  for (view in names(palettes)) {
+    tab_heading(5L, tools::toTitleCase(view), paste(id, view, sep = "-"))
+    for (idx in split(seq_len(nrow(pairs)), ceiling(seq_len(nrow(pairs)) / 4L))) {
+      points <- data.frame(
+        donor = seq_along(donor_order), group = info[[view]][donor_order],
+        pair = factor(rep(idx, each = nrow(a)), levels = idx),
+        half = rep(c("Half A", "Half B"), each = nrow(a) * length(idx)),
+        loading = c(a[, idx, drop = FALSE], b[, idx, drop = FALSE]))
+      p <- ggplot(points, aes(donor, loading, color = group)) +
+        geom_hline(yintercept = 0, color = "grey75", linewidth = 0.3) +
+        geom_point(size = donor_point_size, alpha = 0.75) +
+        facet_grid(pair ~ half, scales = "free_y", labeller = labeller(pair = pair_labels)) +
+        scale_color_manual(values = palettes[[view]]) +
+        labs(x = "Donors ordered by population, lab, sex, and sample ID", y = "Loading",
+             color = tools::toTitleCase(view)) +
+        theme_bw(base_size = 11) + theme(legend.position = "bottom",
+          strip.text.y = element_text(angle = 0)) +
+        guides(color = guide_legend(override.aes = list(size = 4, alpha = 1)))
+      print(p)
+      cat("\n\n")
+    }
+  }
+}
+```
+
+```{r publish-figures, include=FALSE}
+figure_dir <- knitr::opts_current$get("fig.path")
+images <- list.files(file.path(figure_stage, figure_dir), pattern = "[.]png$", full.names = TRUE)
+stopifnot(length(images) > 0L)
+for (parent in unique(c(site_dir, knit_dir))) {
+  target <- file.path(parent, figure_dir)
+  dir.create(target, recursive = TRUE, showWarnings = FALSE)
+  stopifnot(all(file.copy(images, target, overwrite = TRUE)))
+}
+```
+
+## Details
+
+<details>
+<summary>Preprocessing</summary>
+
+
+Here we convert RPKM to TPM using each sample's sum over all supplied genes. Keep
+autosomal genes with median TPM greater than 1, take `log2(TPM + 0.1)`,
+remove genes with zero variance, and center and scale each gene by its
+sample standard deviation. 
+
+We retain the same donor exclusions used in the original analysis.
+
+- HG00362: all
+  `r exclusion_info$genes_on_chromosome[1]` chromosome-22 genes have zero RPKM.
+- NA18907: all
+  `r exclusion_info$genes_on_chromosome[2]` chromosome-4 genes have zero RPKM.
+
+</details>
