@@ -368,7 +368,7 @@ div.tocify {
 <p>
 <button type="button" class="btn btn-default btn-workflowr btn-workflowr-report" data-toggle="collapse" data-target="#workflowr-report">
 <span class="glyphicon glyphicon-list" aria-hidden="true"></span>
-workflowr <span class="glyphicon glyphicon-exclamation-sign text-danger"
+workflowr <span class="glyphicon glyphicon-ok text-success"
 aria-hidden="true"></span>
 </button>
 </p>
@@ -379,8 +379,8 @@ aria-hidden="true"></span>
 </li>
 <li>
 <a data-toggle="tab" href="#checks"> Checks <span
-class="glyphicon glyphicon-exclamation-sign text-danger"
-aria-hidden="true"></span> </a>
+class="glyphicon glyphicon-ok text-success" aria-hidden="true"></span>
+</a>
 </li>
 <li>
 <a data-toggle="tab" href="#versions">Past versions</a>
@@ -393,13 +393,13 @@ aria-hidden="true"></span> </a>
 </p>
 <p>
 <strong>Checks:</strong> <span
-class="glyphicon glyphicon-ok text-success" aria-hidden="true"></span> 6
+class="glyphicon glyphicon-ok text-success" aria-hidden="true"></span> 7
 <span class="glyphicon glyphicon-exclamation-sign text-danger"
-aria-hidden="true"></span> 1
+aria-hidden="true"></span> 0
 </p>
 <p>
-<strong>Knit directory:</strong> <code>misc/</code> <span
-class="glyphicon glyphicon-question-sign" aria-hidden="true"
+<strong>Knit directory:</strong> <code>geuvadis-publish-jikux4ih/</code>
+<span class="glyphicon glyphicon-question-sign" aria-hidden="true"
 title="This is the local directory in which the code in this file was executed.">
 </span>
 </p>
@@ -418,21 +418,18 @@ versions</em> tab lists the development history.
 <div class="panel panel-default">
 <div class="panel-heading">
 <p class="panel-title">
-<a data-toggle="collapse" data-parent="#workflowr-checks" href="#strongRMarkdownfilestronguncommittedchanges">
-<span class="glyphicon glyphicon-exclamation-sign text-danger"
-aria-hidden="true"></span> <strong>R Markdown file:</strong> uncommitted
-changes </a>
+<a data-toggle="collapse" data-parent="#workflowr-checks" href="#strongRMarkdownfilestronguptodate">
+<span class="glyphicon glyphicon-ok text-success"
+aria-hidden="true"></span> <strong>R Markdown file:</strong> up-to-date
+</a>
 </p>
 </div>
-<div id="strongRMarkdownfilestronguncommittedchanges"
+<div id="strongRMarkdownfilestronguptodate"
 class="panel-collapse collapse">
 <div class="panel-body">
-<p>The R Markdown file has unstaged changes. To know which version of
-the R Markdown file created these results, you’ll want to first commit
-it to the Git repo. If you’re still working on the analysis, you can
-ignore this warning. When you’re finished, you can run
-<code>wflow_publish</code> to commit the R Markdown file and build the
-HTML.</p>
+<p>Great! Since the R Markdown file has been committed to the Git
+repository, you know the exact version of the code that produced these
+results.</p>
 </div>
 </div>
 </div>
@@ -523,15 +520,15 @@ project makes it easier to run your code on other machines.</p>
 <div class="panel panel-default">
 <div class="panel-heading">
 <p class="panel-title">
-<a data-toggle="collapse" data-parent="#workflowr-checks" href="#strongRepositoryversionstrongahrefhttpsgithubcomjunmingguanmisctree15298fc600a23e8248941d2e79f236fd59147055targetblank15298fca">
+<a data-toggle="collapse" data-parent="#workflowr-checks" href="#strongRepositoryversionstrongahrefhttpsgithubcomjunmingguanmisctree91f49ef153532d7902798e8190cd3917150e307ctargetblank91f49efa">
 <span class="glyphicon glyphicon-ok text-success"
 aria-hidden="true"></span> <strong>Repository version:</strong>
-<a href="https://github.com/junmingguan/misc/tree/15298fc600a23e8248941d2e79f236fd59147055" target="_blank">15298fc</a>
+<a href="https://github.com/junmingguan/misc/tree/91f49ef153532d7902798e8190cd3917150e307c" target="_blank">91f49ef</a>
 </a>
 </p>
 </div>
 <div
-id="strongRepositoryversionstrongahrefhttpsgithubcomjunmingguanmisctree15298fc600a23e8248941d2e79f236fd59147055targetblank15298fca"
+id="strongRepositoryversionstrongahrefhttpsgithubcomjunmingguanmisctree91f49ef153532d7902798e8190cd3917150e307ctargetblank91f49efa"
 class="panel-collapse collapse">
 <div class="panel-body">
 <p>
@@ -541,7 +538,7 @@ reproducibility.
 </p>
 <p>
 The results in this page were generated with repository version
-<a href="https://github.com/junmingguan/misc/tree/15298fc600a23e8248941d2e79f236fd59147055" target="_blank">15298fc</a>.
+<a href="https://github.com/junmingguan/misc/tree/91f49ef153532d7902798e8190cd3917150e307c" target="_blank">91f49ef</a>.
 See the <em>Past versions</em> tab to see a history of the changes made
 to the R Markdown and HTML files.
 </p>
@@ -556,204 +553,45 @@ were generated:
 </p>
 <pre><code>
 Ignored files:
-    Ignored:    .DS_Store
-    Ignored:    .Rhistory
-    Ignored:    .Rproj.user/
-    Ignored:    .luarc.json
-    Ignored:    _extensions/
-    Ignored:    analysis/.DS_Store
-    Ignored:    analysis/ica_cubic_equal_groups.html
-    Ignored:    analysis/pancreas_cytokine_cache/
-    Ignored:    analysis/pancreas_endocrinogenesis_cache/
-    Ignored:    analysis/pancreas_random_ica.html
-    Ignored:    analysis/presentation.html
-    Ignored:    analysis/proposal.html
-    Ignored:    analysis/proposal1.html
-    Ignored:    analysis/simulation_celltype_donor_cache/
-    Ignored:    data/.DS_Store
-    Ignored:    data/hgdp_hap_matrix.rds
-    Ignored:    data/hgdp_meta.rds
-    Ignored:    output/tgp/
+    Ignored:    analysis/math-env-refs.html
 
 Untracked files:
-    Untracked:  L_fixed_1000x3.rds
-    Untracked:  L_fixed_1000x3_heatmap.png
-    Untracked:  Rplots.pdf
-    Untracked:  analysis/.gitignore
-    Untracked:  analysis/assets/
-    Untracked:  analysis/check_newton_implementation.Rmd
     Untracked:  analysis/custom.css
-    Untracked:  analysis/deflate_binary_decomp.Rmd
-    Untracked:  analysis/draft.Rmd
-    Untracked:  analysis/eb_ica_backup.Rmd
-    Untracked:  analysis/eb_projection_pursuit.Rmd
-    Untracked:  analysis/ebica_math.md
-    Untracked:  analysis/ebproj_centered_pt_exp.Rmd
-    Untracked:  analysis/ebproj_ica_null.Rmd
-    Untracked:  analysis/ebproj_investigate_combined_sources.Rmd
-    Untracked:  analysis/ebproj_pt_exp_fixed_prior.Rmd
-    Untracked:  analysis/ebproj_single_cell_experiment.Rmd
-    Untracked:  analysis/ebproj_theory_experiments.Rmd
-    Untracked:  analysis/ebproj_vs_ica_dependence.Rmd
-    Untracked:  analysis/ebproj_vs_ica_failure.Rmd
-    Untracked:  analysis/ebproj_zhengmix4eq.Rmd
-    Untracked:  analysis/flashier_binary_noise_sensitivity.Rmd
-    Untracked:  analysis/flashier_binary_point_exponential.Rmd
-    Untracked:  analysis/flashier_binary_ten_equal_groups.Rmd
-    Untracked:  analysis/flashier_whitened_and_tree_example_tese.Rmd
-    Untracked:  analysis/generalized_rademacher.Rmd
-    Untracked:  analysis/ica_pt_exp.Rmd
-    Untracked:  analysis/ica_unbalanced_examples.Rmd
-    Untracked:  analysis/ica_vs_flash_r1_rad copy.Rmd
-    Untracked:  analysis/ica_vs_flash_r1_rad.Rmd
-    Untracked:  analysis/ica_vs_flash_r1_update_2.Rmd
-    Untracked:  analysis/index_bacup.Rmd
-    Untracked:  analysis/math-env-refs.html
-    Untracked:  analysis/mprodenica_binary.Rmd
-    Untracked:  analysis/note.md
-    Untracked:  analysis/notes.Rmd
-    Untracked:  analysis/pancreas_random_ica.Rmd
-    Untracked:  analysis/preemble.tex
-    Untracked:  analysis/presentation.qmd
-    Untracked:  analysis/presentation_files/
-    Untracked:  analysis/proposal-theme.scss
-    Untracked:  analysis/proposal.qmd
-    Untracked:  analysis/proposal1.qmd
-    Untracked:  analysis/proposal1_files/
-    Untracked:  analysis/proposal_files/
-    Untracked:  analysis/proposal_plots/
-    Untracked:  analysis/proposal_report.pdf
-    Untracked:  analysis/proposal_report.qmd
-    Untracked:  analysis/proposal_report_short.pdf
-    Untracked:  analysis/proposal_report_short.qmd
-    Untracked:  analysis/proposal_simulations/
-    Untracked:  analysis/real_data_GEUVADIS.md
-    Untracked:  analysis/real_data_Replogle_et_al.Rmd
-    Untracked:  analysis/real_data_SNPRelate.Rmd
-    Untracked:  analysis/real_data_hgdp.Rmd
-    Untracked:  analysis/real_data_note.md
-    Untracked:  analysis/real_data_pankreas.Rmd
-    Untracked:  analysis/real_data_tgp.Rmd
-    Untracked:  analysis/references.bib
-    Untracked:  analysis/sep_29.qmd
-    Untracked:  analysis/tree_example.Rmd
-    Untracked:  code/GEUVADIS/
-    Untracked:  code/download_hgdp.sh
-    Untracked:  code/download_hgdp_ranges.py
-    Untracked:  code/ebnm_centered_exponential.R
-    Untracked:  code/ebnm_centered_spike_exponential.R
-    Untracked:  code/ebnm_normalized_bernoulli.R
-    Untracked:  code/ebnm_normalized_point_exponential.R
-    Untracked:  code/ebnm_two_point.R
-    Untracked:  code/ebproj_centered_exponential.R
-    Untracked:  code/ebproj_centered_exponential.md
-    Untracked:  code/ebproj_exponential_joint.R
-    Untracked:  code/ebproj_functions.R
-    Untracked:  code/ebproj_multidimensional_plan.md
-    Untracked:  code/ebproj_newton_functions.R
-    Untracked:  code/fit_GEUVADIS.R
-    Untracked:  code/fit_pancreas_donor_starts.R
-    Untracked:  code/fit_pankreas_cel_seq2.R
-    Untracked:  code/fit_tangent_ica.R
-    Untracked:  code/fit_tgp.R
-    Untracked:  code/flashier_rank1_multistart.R
-    Untracked:  code/ica_loading_plots.R
-    Untracked:  code/ica_logcosh_population_search.R
-    Untracked:  code/mprodenica_binary.R
-    Untracked:  code/mw_functions.R
-    Untracked:  code/prep_hgdp_data.R
-    Untracked:  code/process_htgp.R
-    Untracked:  code/process_tgp.R
-    Untracked:  code/process_tgp_rank1_filtered.R
-    Untracked:  code/proposal_feature_split_plots.R
-    Untracked:  code/proposal_feature_splits.R
-    Untracked:  code/proposal_plots.R
-    Untracked:  code/proposal_report_celltype_donor_random_starts.R
-    Untracked:  code/proposal_report_pancreas_random_starts.R
-    Untracked:  code/proposal_report_random_starts.R
-    Untracked:  code/proposal_report_representatives.R
-    Untracked:  code/proposal_simulations.R
-    Untracked:  code/proposal_source_heatmaps.R
-    Untracked:  code/rank1_ica_optimizers.R
-    Untracked:  code/rank1_ica_runner.R
-    Untracked:  code/references.bib
-    Untracked:  code/robust_binary_decomposition.R
-    Untracked:  code/robust_binary_decomposition.md
-    Untracked:  code/tests/
-    Untracked:  code/tgp_chromosome_pca.R
-    Untracked:  code/tgp_ica_comparison.R
-    Untracked:  code/tgp_rank1_row_starts.R
-    Untracked:  code/validate_hgdp_data.R
-    Untracked:  code/vcf_thin.c
-    Untracked:  commit.sh
-    Untracked:  data/GEUVADIS/
-    Untracked:  data/HGDP/
-    Untracked:  data/SNPRelate/
-    Untracked:  data/clustered_mean_gene_expression_figs2-4.csv.gz
-    Untracked:  data/pancreas.RData
-    Untracked:  data/pancreas_cytokine_lsa.RData
-    Untracked:  data/pancreas_endocrine.RData
-    Untracked:  data/tgp/
-    Untracked:  data/tgp_data_matrix.rds
-    Untracked:  data/tgp_meta.rds
-    Untracked:  data/zhu_et_al/
-    Untracked:  output/GEUVADIS/
-    Untracked:  output/SNPRelate/
-    Untracked:  output/check_newton_implementation/
-    Untracked:  output/deflate_binary_decomp/
-    Untracked:  output/eb_projection_pursuit/
-    Untracked:  output/ebproj_bernoulli_projector/
-    Untracked:  output/ebproj_centered_pt_exp/
-    Untracked:  output/ebproj_combined_sources/
-    Untracked:  output/ebproj_cube_example/
-    Untracked:  output/ebproj_four_groups/
-    Untracked:  output/ebproj_gaussian_groups/
-    Untracked:  output/ebproj_noiseless_groups/
-    Untracked:  output/ebproj_phase_transition/
-    Untracked:  output/flashier_binary_noise_sensitivity/
-    Untracked:  output/flashier_binary_point_exponential/
-    Untracked:  output/flashier_binary_ten_equal_groups/
-    Untracked:  output/ica_gaussian_noise/
-    Untracked:  output/ica_logcosh_combinations/
-    Untracked:  output/ica_logcosh_point_exponential_mixture/
-    Untracked:  output/ica_logcosh_point_exponential_population/
-    Untracked:  output/ica_pt_exp/
-    Untracked:  output/mprodenica_binary/
-    Untracked:  output/pancreas_celseq2_rank1/
-    Untracked:  output/pancreas_random_ica/
-    Untracked:  output/proposal_bernoulli_preview.png
-    Untracked:  output/proposal_feature_splits/
-    Untracked:  output/proposal_logcosh_preview.png
-    Untracked:  output/proposal_plots/
-    Untracked:  output/proposal_quartic_preview.png
-    Untracked:  output/proposal_simulations/
-    Untracked:  output/proposal_title_preview.png
-    Untracked:  output/rank1_ica/
-    Untracked:  output/tangent_ica_summary.tsv
-    Untracked:  pancreas_CEL_seq2/
-    Untracked:  pankreas-ica.bundle
+    Untracked:  data/GEUVADIS
 
 Unstaged changes:
-    Modified:   .gitignore
+    Deleted:    .gitattributes
+    Deleted:    README.md
     Modified:   analysis/_site.yml
-    Modified:   analysis/eb_ica.Rmd
-    Modified:   analysis/ebproj.Rmd
-    Modified:   analysis/ebproj_rank_sensitivity.Rmd
-    Modified:   analysis/ebproj_real_data.Rmd
-    Modified:   analysis/flashier_whitened_and_tree_example.Rmd
-    Modified:   analysis/ica_vs_flash_r1_update_1.Rmd
-    Modified:   analysis/ica_vs_flashier_r1_rad.Rmd
-    Modified:   analysis/ica_with_noise.Rmd
-    Modified:   analysis/on_flashier_and_whitened_data.Rmd
-    Modified:   analysis/on_generalized_rademacher.Rmd
-    Modified:   analysis/real_data_GEUVADIS.Rmd
-    Modified:   analysis/real_data_pankreas_ica.Rmd
-    Modified:   analysis/shifted_rademacher_for_ebproj.Rmd
-    Modified:   code/README.md
-    Modified:   code/ebnm_normalized_rademacher.R
-    Modified:   code/ica_functions.R
-    Modified:   code/projection_methods_temp.R
-    Modified:   code/utils.R
+    Deleted:    analysis/about.Rmd
+    Deleted:    analysis/eb_ica.Rmd
+    Deleted:    analysis/ebproj.Rmd
+    Deleted:    analysis/ebproj_rank_sensitivity.Rmd
+    Deleted:    analysis/ebproj_real_data.Rmd
+    Deleted:    analysis/flashier_whitened_and_tree_example.Rmd
+    Deleted:    analysis/ica.Rmd
+    Deleted:    analysis/ica_phase_transition.Rmd
+    Deleted:    analysis/ica_vs_flash_r1_update_1.Rmd
+    Deleted:    analysis/ica_vs_flashier_r1_rad.Rmd
+    Deleted:    analysis/ica_with_noise.Rmd
+    Deleted:    analysis/license.Rmd
+    Deleted:    analysis/on_flashier_and_whitened_data.Rmd
+    Deleted:    analysis/on_generalized_rademacher.Rmd
+    Deleted:    analysis/pancreas_cytokine.Rmd
+    Deleted:    analysis/real_data_pankreas_ica.Rmd
+    Deleted:    analysis/shifted_rademacher_for_ebproj.Rmd
+    Deleted:    analysis/simulation_celltype_donor.Rmd
+    Deleted:    code/README.md
+    Deleted:    code/ebcd_functions.R
+    Deleted:    code/ebnm_normal_fixed_sd.R
+    Deleted:    code/ebnm_normalized_rademacher.R
+    Deleted:    code/ebnm_point_rademacher.R
+    Deleted:    code/ebnm_rademacher.R
+    Deleted:    code/ebnm_shifted_rademacher.R
+    Deleted:    code/projection_methods_temp.R
+    Deleted:    code/utils.R
+    Deleted:    data/README.md
+    Deleted:    output/README.md
 
 </code></pre>
 <p>
@@ -800,10 +638,10 @@ Message
 <tbody>
 <tr>
 <td>
-html
+Rmd
 </td>
 <td>
-<a href="https://rawcdn.githack.com/junmingguan/misc/15298fc600a23e8248941d2e79f236fd59147055/docs/real_data_GEUVADIS.html" target="_blank">15298fc</a>
+<a href="https://github.com/junmingguan/misc/blob/91f49ef153532d7902798e8190cd3917150e307c/analysis/real_data_GEUVADIS.Rmd" target="_blank">91f49ef</a>
 </td>
 <td>
 junmingguan
@@ -812,60 +650,7 @@ junmingguan
 2026-12-03
 </td>
 <td>
-Build site.
-</td>
-</tr>
-<tr>
-<td>
-Rmd
-</td>
-<td>
-<a href="https://github.com/junmingguan/misc/blob/e93e0be5efee5148bcf11f8981af79ed4e3d38d8/analysis/real_data_GEUVADIS.Rmd" target="_blank">e93e0be</a>
-</td>
-<td>
-junmingguan
-</td>
-<td>
-2026-12-03
-</td>
-<td>
-wflow_publish("analysis/real_data_GEUVADIS.Rmd")
-</td>
-</tr>
-<tr>
-<td>
-Rmd
-</td>
-<td>
-<a href="https://github.com/junmingguan/misc/blob/dc480006ed04bf19e62e43b8f7b81e8f0c8f042f/analysis/real_data_GEUVADIS.Rmd" target="_blank">dc48000</a>
-</td>
-<td>
-junmingguan
-</td>
-<td>
-2026-11-20
-</td>
-<td>
-Analyze GEUVADIS expression and compare odd versus even autosomes with
-FastICA
-</td>
-</tr>
-<tr>
-<td>
-html
-</td>
-<td>
-<a href="https://rawcdn.githack.com/junmingguan/misc/dc480006ed04bf19e62e43b8f7b81e8f0c8f042f/docs/real_data_GEUVADIS.html" target="_blank">dc48000</a>
-</td>
-<td>
-junmingguan
-</td>
-<td>
-2026-11-20
-</td>
-<td>
-Analyze GEUVADIS expression and compare odd versus even autosomes with
-FastICA
+Add GEUVADIS ICA analysis and loading plots
 </td>
 </tr>
 </tbody>
@@ -6333,160 +6118,12 @@ class="math inline">\(|r|&gt;=0.9\)</span>.</p>
 <div id="agreement-logcosh-population" class="section level5">
 <h5>Population</h5>
 <p><img src="figure/real_data_GEUVADIS.Rmd/matched-loading-plots-1.png" alt="" width="100%" style="display: block; margin: auto;" /></p>
-<p>
-<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-matched-loading-plots-1">
-Past versions of matched-loading-plots-1.png
-</button>
-</p>
-<div id="fig-matched-loading-plots-1" class="collapse">
-<div class="table-responsive">
-<table class="table table-condensed table-hover">
-<thead>
-<tr>
-<th>
-Version
-</th>
-<th>
-Author
-</th>
-<th>
-Date
-</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>
-<a href="https://github.com/junmingguan/misc/blob/15298fc600a23e8248941d2e79f236fd59147055/docs/figure/real_data_GEUVADIS.Rmd/matched-loading-plots-1.png" target="_blank">15298fc</a>
-</td>
-<td>
-junmingguan
-</td>
-<td>
-2026-12-03
-</td>
-</tr>
-</tbody>
-</table>
-</div>
-</div>
 <p><img src="figure/real_data_GEUVADIS.Rmd/matched-loading-plots-2.png" alt="" width="100%" style="display: block; margin: auto;" /></p>
-<p>
-<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-matched-loading-plots-2">
-Past versions of matched-loading-plots-2.png
-</button>
-</p>
-<div id="fig-matched-loading-plots-2" class="collapse">
-<div class="table-responsive">
-<table class="table table-condensed table-hover">
-<thead>
-<tr>
-<th>
-Version
-</th>
-<th>
-Author
-</th>
-<th>
-Date
-</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>
-<a href="https://github.com/junmingguan/misc/blob/15298fc600a23e8248941d2e79f236fd59147055/docs/figure/real_data_GEUVADIS.Rmd/matched-loading-plots-2.png" target="_blank">15298fc</a>
-</td>
-<td>
-junmingguan
-</td>
-<td>
-2026-12-03
-</td>
-</tr>
-</tbody>
-</table>
-</div>
-</div>
 </div>
 <div id="agreement-logcosh-lab" class="section level5">
 <h5>Lab</h5>
 <p><img src="figure/real_data_GEUVADIS.Rmd/matched-loading-plots-3.png" alt="" width="100%" style="display: block; margin: auto;" /></p>
-<p>
-<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-matched-loading-plots-3">
-Past versions of matched-loading-plots-3.png
-</button>
-</p>
-<div id="fig-matched-loading-plots-3" class="collapse">
-<div class="table-responsive">
-<table class="table table-condensed table-hover">
-<thead>
-<tr>
-<th>
-Version
-</th>
-<th>
-Author
-</th>
-<th>
-Date
-</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>
-<a href="https://github.com/junmingguan/misc/blob/15298fc600a23e8248941d2e79f236fd59147055/docs/figure/real_data_GEUVADIS.Rmd/matched-loading-plots-3.png" target="_blank">15298fc</a>
-</td>
-<td>
-junmingguan
-</td>
-<td>
-2026-12-03
-</td>
-</tr>
-</tbody>
-</table>
-</div>
-</div>
 <p><img src="figure/real_data_GEUVADIS.Rmd/matched-loading-plots-4.png" alt="" width="100%" style="display: block; margin: auto;" /></p>
-<p>
-<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-matched-loading-plots-4">
-Past versions of matched-loading-plots-4.png
-</button>
-</p>
-<div id="fig-matched-loading-plots-4" class="collapse">
-<div class="table-responsive">
-<table class="table table-condensed table-hover">
-<thead>
-<tr>
-<th>
-Version
-</th>
-<th>
-Author
-</th>
-<th>
-Date
-</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>
-<a href="https://github.com/junmingguan/misc/blob/15298fc600a23e8248941d2e79f236fd59147055/docs/figure/real_data_GEUVADIS.Rmd/matched-loading-plots-4.png" target="_blank">15298fc</a>
-</td>
-<td>
-junmingguan
-</td>
-<td>
-2026-12-03
-</td>
-</tr>
-</tbody>
-</table>
-</div>
-</div>
 </div>
 </div>
 <div id="agreement-cubic" class="section level4 tabset">
@@ -6494,160 +6131,12 @@ junmingguan
 <div id="agreement-cubic-population" class="section level5">
 <h5>Population</h5>
 <p><img src="figure/real_data_GEUVADIS.Rmd/matched-loading-plots-5.png" alt="" width="100%" style="display: block; margin: auto;" /></p>
-<p>
-<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-matched-loading-plots-5">
-Past versions of matched-loading-plots-5.png
-</button>
-</p>
-<div id="fig-matched-loading-plots-5" class="collapse">
-<div class="table-responsive">
-<table class="table table-condensed table-hover">
-<thead>
-<tr>
-<th>
-Version
-</th>
-<th>
-Author
-</th>
-<th>
-Date
-</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>
-<a href="https://github.com/junmingguan/misc/blob/15298fc600a23e8248941d2e79f236fd59147055/docs/figure/real_data_GEUVADIS.Rmd/matched-loading-plots-5.png" target="_blank">15298fc</a>
-</td>
-<td>
-junmingguan
-</td>
-<td>
-2026-12-03
-</td>
-</tr>
-</tbody>
-</table>
-</div>
-</div>
 <p><img src="figure/real_data_GEUVADIS.Rmd/matched-loading-plots-6.png" alt="" width="100%" style="display: block; margin: auto;" /></p>
-<p>
-<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-matched-loading-plots-6">
-Past versions of matched-loading-plots-6.png
-</button>
-</p>
-<div id="fig-matched-loading-plots-6" class="collapse">
-<div class="table-responsive">
-<table class="table table-condensed table-hover">
-<thead>
-<tr>
-<th>
-Version
-</th>
-<th>
-Author
-</th>
-<th>
-Date
-</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>
-<a href="https://github.com/junmingguan/misc/blob/15298fc600a23e8248941d2e79f236fd59147055/docs/figure/real_data_GEUVADIS.Rmd/matched-loading-plots-6.png" target="_blank">15298fc</a>
-</td>
-<td>
-junmingguan
-</td>
-<td>
-2026-12-03
-</td>
-</tr>
-</tbody>
-</table>
-</div>
-</div>
 </div>
 <div id="agreement-cubic-lab" class="section level5">
 <h5>Lab</h5>
 <p><img src="figure/real_data_GEUVADIS.Rmd/matched-loading-plots-7.png" alt="" width="100%" style="display: block; margin: auto;" /></p>
-<p>
-<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-matched-loading-plots-7">
-Past versions of matched-loading-plots-7.png
-</button>
-</p>
-<div id="fig-matched-loading-plots-7" class="collapse">
-<div class="table-responsive">
-<table class="table table-condensed table-hover">
-<thead>
-<tr>
-<th>
-Version
-</th>
-<th>
-Author
-</th>
-<th>
-Date
-</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>
-<a href="https://github.com/junmingguan/misc/blob/15298fc600a23e8248941d2e79f236fd59147055/docs/figure/real_data_GEUVADIS.Rmd/matched-loading-plots-7.png" target="_blank">15298fc</a>
-</td>
-<td>
-junmingguan
-</td>
-<td>
-2026-12-03
-</td>
-</tr>
-</tbody>
-</table>
-</div>
-</div>
 <p><img src="figure/real_data_GEUVADIS.Rmd/matched-loading-plots-8.png" alt="" width="100%" style="display: block; margin: auto;" /></p>
-<p>
-<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-matched-loading-plots-8">
-Past versions of matched-loading-plots-8.png
-</button>
-</p>
-<div id="fig-matched-loading-plots-8" class="collapse">
-<div class="table-responsive">
-<table class="table table-condensed table-hover">
-<thead>
-<tr>
-<th>
-Version
-</th>
-<th>
-Author
-</th>
-<th>
-Date
-</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>
-<a href="https://github.com/junmingguan/misc/blob/15298fc600a23e8248941d2e79f236fd59147055/docs/figure/real_data_GEUVADIS.Rmd/matched-loading-plots-8.png" target="_blank">15298fc</a>
-</td>
-<td>
-junmingguan
-</td>
-<td>
-2026-12-03
-</td>
-</tr>
-</tbody>
-</table>
-</div>
-</div>
 </div>
 </div>
 <div id="agreement-abs" class="section level4 tabset">
@@ -6655,160 +6144,12 @@ junmingguan
 <div id="agreement-abs-population" class="section level5">
 <h5>Population</h5>
 <p><img src="figure/real_data_GEUVADIS.Rmd/matched-loading-plots-9.png" alt="" width="100%" style="display: block; margin: auto;" /></p>
-<p>
-<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-matched-loading-plots-9">
-Past versions of matched-loading-plots-9.png
-</button>
-</p>
-<div id="fig-matched-loading-plots-9" class="collapse">
-<div class="table-responsive">
-<table class="table table-condensed table-hover">
-<thead>
-<tr>
-<th>
-Version
-</th>
-<th>
-Author
-</th>
-<th>
-Date
-</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>
-<a href="https://github.com/junmingguan/misc/blob/15298fc600a23e8248941d2e79f236fd59147055/docs/figure/real_data_GEUVADIS.Rmd/matched-loading-plots-9.png" target="_blank">15298fc</a>
-</td>
-<td>
-junmingguan
-</td>
-<td>
-2026-12-03
-</td>
-</tr>
-</tbody>
-</table>
-</div>
-</div>
 <p><img src="figure/real_data_GEUVADIS.Rmd/matched-loading-plots-10.png" alt="" width="100%" style="display: block; margin: auto;" /></p>
-<p>
-<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-matched-loading-plots-10">
-Past versions of matched-loading-plots-10.png
-</button>
-</p>
-<div id="fig-matched-loading-plots-10" class="collapse">
-<div class="table-responsive">
-<table class="table table-condensed table-hover">
-<thead>
-<tr>
-<th>
-Version
-</th>
-<th>
-Author
-</th>
-<th>
-Date
-</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>
-<a href="https://github.com/junmingguan/misc/blob/15298fc600a23e8248941d2e79f236fd59147055/docs/figure/real_data_GEUVADIS.Rmd/matched-loading-plots-10.png" target="_blank">15298fc</a>
-</td>
-<td>
-junmingguan
-</td>
-<td>
-2026-12-03
-</td>
-</tr>
-</tbody>
-</table>
-</div>
-</div>
 </div>
 <div id="agreement-abs-lab" class="section level5">
 <h5>Lab</h5>
 <p><img src="figure/real_data_GEUVADIS.Rmd/matched-loading-plots-11.png" alt="" width="100%" style="display: block; margin: auto;" /></p>
-<p>
-<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-matched-loading-plots-11">
-Past versions of matched-loading-plots-11.png
-</button>
-</p>
-<div id="fig-matched-loading-plots-11" class="collapse">
-<div class="table-responsive">
-<table class="table table-condensed table-hover">
-<thead>
-<tr>
-<th>
-Version
-</th>
-<th>
-Author
-</th>
-<th>
-Date
-</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>
-<a href="https://github.com/junmingguan/misc/blob/15298fc600a23e8248941d2e79f236fd59147055/docs/figure/real_data_GEUVADIS.Rmd/matched-loading-plots-11.png" target="_blank">15298fc</a>
-</td>
-<td>
-junmingguan
-</td>
-<td>
-2026-12-03
-</td>
-</tr>
-</tbody>
-</table>
-</div>
-</div>
 <p><img src="figure/real_data_GEUVADIS.Rmd/matched-loading-plots-12.png" alt="" width="100%" style="display: block; margin: auto;" /></p>
-<p>
-<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-matched-loading-plots-12">
-Past versions of matched-loading-plots-12.png
-</button>
-</p>
-<div id="fig-matched-loading-plots-12" class="collapse">
-<div class="table-responsive">
-<table class="table table-condensed table-hover">
-<thead>
-<tr>
-<th>
-Version
-</th>
-<th>
-Author
-</th>
-<th>
-Date
-</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>
-<a href="https://github.com/junmingguan/misc/blob/15298fc600a23e8248941d2e79f236fd59147055/docs/figure/real_data_GEUVADIS.Rmd/matched-loading-plots-12.png" target="_blank">15298fc</a>
-</td>
-<td>
-junmingguan
-</td>
-<td>
-2026-12-03
-</td>
-</tr>
-</tbody>
-</table>
-</div>
-</div>
 </div>
 </div>
 <div id="agreement-logphi1" class="section level4 tabset">
@@ -6816,160 +6157,12 @@ junmingguan
 <div id="agreement-logphi1-population" class="section level5">
 <h5>Population</h5>
 <p><img src="figure/real_data_GEUVADIS.Rmd/matched-loading-plots-13.png" alt="" width="100%" style="display: block; margin: auto;" /></p>
-<p>
-<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-matched-loading-plots-13">
-Past versions of matched-loading-plots-13.png
-</button>
-</p>
-<div id="fig-matched-loading-plots-13" class="collapse">
-<div class="table-responsive">
-<table class="table table-condensed table-hover">
-<thead>
-<tr>
-<th>
-Version
-</th>
-<th>
-Author
-</th>
-<th>
-Date
-</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>
-<a href="https://github.com/junmingguan/misc/blob/15298fc600a23e8248941d2e79f236fd59147055/docs/figure/real_data_GEUVADIS.Rmd/matched-loading-plots-13.png" target="_blank">15298fc</a>
-</td>
-<td>
-junmingguan
-</td>
-<td>
-2026-12-03
-</td>
-</tr>
-</tbody>
-</table>
-</div>
-</div>
 <p><img src="figure/real_data_GEUVADIS.Rmd/matched-loading-plots-14.png" alt="" width="100%" style="display: block; margin: auto;" /></p>
-<p>
-<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-matched-loading-plots-14">
-Past versions of matched-loading-plots-14.png
-</button>
-</p>
-<div id="fig-matched-loading-plots-14" class="collapse">
-<div class="table-responsive">
-<table class="table table-condensed table-hover">
-<thead>
-<tr>
-<th>
-Version
-</th>
-<th>
-Author
-</th>
-<th>
-Date
-</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>
-<a href="https://github.com/junmingguan/misc/blob/15298fc600a23e8248941d2e79f236fd59147055/docs/figure/real_data_GEUVADIS.Rmd/matched-loading-plots-14.png" target="_blank">15298fc</a>
-</td>
-<td>
-junmingguan
-</td>
-<td>
-2026-12-03
-</td>
-</tr>
-</tbody>
-</table>
-</div>
-</div>
 </div>
 <div id="agreement-logphi1-lab" class="section level5">
 <h5>Lab</h5>
 <p><img src="figure/real_data_GEUVADIS.Rmd/matched-loading-plots-15.png" alt="" width="100%" style="display: block; margin: auto;" /></p>
-<p>
-<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-matched-loading-plots-15">
-Past versions of matched-loading-plots-15.png
-</button>
-</p>
-<div id="fig-matched-loading-plots-15" class="collapse">
-<div class="table-responsive">
-<table class="table table-condensed table-hover">
-<thead>
-<tr>
-<th>
-Version
-</th>
-<th>
-Author
-</th>
-<th>
-Date
-</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>
-<a href="https://github.com/junmingguan/misc/blob/15298fc600a23e8248941d2e79f236fd59147055/docs/figure/real_data_GEUVADIS.Rmd/matched-loading-plots-15.png" target="_blank">15298fc</a>
-</td>
-<td>
-junmingguan
-</td>
-<td>
-2026-12-03
-</td>
-</tr>
-</tbody>
-</table>
-</div>
-</div>
 <p><img src="figure/real_data_GEUVADIS.Rmd/matched-loading-plots-16.png" alt="" width="100%" style="display: block; margin: auto;" /></p>
-<p>
-<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-matched-loading-plots-16">
-Past versions of matched-loading-plots-16.png
-</button>
-</p>
-<div id="fig-matched-loading-plots-16" class="collapse">
-<div class="table-responsive">
-<table class="table table-condensed table-hover">
-<thead>
-<tr>
-<th>
-Version
-</th>
-<th>
-Author
-</th>
-<th>
-Date
-</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>
-<a href="https://github.com/junmingguan/misc/blob/15298fc600a23e8248941d2e79f236fd59147055/docs/figure/real_data_GEUVADIS.Rmd/matched-loading-plots-16.png" target="_blank">15298fc</a>
-</td>
-<td>
-junmingguan
-</td>
-<td>
-2026-12-03
-</td>
-</tr>
-</tbody>
-</table>
-</div>
-</div>
 </div>
 </div>
 <div id="agreement-logphi2" class="section level4 tabset">
@@ -6977,160 +6170,12 @@ junmingguan
 <div id="agreement-logphi2-population" class="section level5">
 <h5>Population</h5>
 <p><img src="figure/real_data_GEUVADIS.Rmd/matched-loading-plots-17.png" alt="" width="100%" style="display: block; margin: auto;" /></p>
-<p>
-<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-matched-loading-plots-17">
-Past versions of matched-loading-plots-17.png
-</button>
-</p>
-<div id="fig-matched-loading-plots-17" class="collapse">
-<div class="table-responsive">
-<table class="table table-condensed table-hover">
-<thead>
-<tr>
-<th>
-Version
-</th>
-<th>
-Author
-</th>
-<th>
-Date
-</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>
-<a href="https://github.com/junmingguan/misc/blob/15298fc600a23e8248941d2e79f236fd59147055/docs/figure/real_data_GEUVADIS.Rmd/matched-loading-plots-17.png" target="_blank">15298fc</a>
-</td>
-<td>
-junmingguan
-</td>
-<td>
-2026-12-03
-</td>
-</tr>
-</tbody>
-</table>
-</div>
-</div>
 <p><img src="figure/real_data_GEUVADIS.Rmd/matched-loading-plots-18.png" alt="" width="100%" style="display: block; margin: auto;" /></p>
-<p>
-<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-matched-loading-plots-18">
-Past versions of matched-loading-plots-18.png
-</button>
-</p>
-<div id="fig-matched-loading-plots-18" class="collapse">
-<div class="table-responsive">
-<table class="table table-condensed table-hover">
-<thead>
-<tr>
-<th>
-Version
-</th>
-<th>
-Author
-</th>
-<th>
-Date
-</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>
-<a href="https://github.com/junmingguan/misc/blob/15298fc600a23e8248941d2e79f236fd59147055/docs/figure/real_data_GEUVADIS.Rmd/matched-loading-plots-18.png" target="_blank">15298fc</a>
-</td>
-<td>
-junmingguan
-</td>
-<td>
-2026-12-03
-</td>
-</tr>
-</tbody>
-</table>
-</div>
-</div>
 </div>
 <div id="agreement-logphi2-lab" class="section level5">
 <h5>Lab</h5>
 <p><img src="figure/real_data_GEUVADIS.Rmd/matched-loading-plots-19.png" alt="" width="100%" style="display: block; margin: auto;" /></p>
-<p>
-<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-matched-loading-plots-19">
-Past versions of matched-loading-plots-19.png
-</button>
-</p>
-<div id="fig-matched-loading-plots-19" class="collapse">
-<div class="table-responsive">
-<table class="table table-condensed table-hover">
-<thead>
-<tr>
-<th>
-Version
-</th>
-<th>
-Author
-</th>
-<th>
-Date
-</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>
-<a href="https://github.com/junmingguan/misc/blob/15298fc600a23e8248941d2e79f236fd59147055/docs/figure/real_data_GEUVADIS.Rmd/matched-loading-plots-19.png" target="_blank">15298fc</a>
-</td>
-<td>
-junmingguan
-</td>
-<td>
-2026-12-03
-</td>
-</tr>
-</tbody>
-</table>
-</div>
-</div>
 <p><img src="figure/real_data_GEUVADIS.Rmd/matched-loading-plots-20.png" alt="" width="100%" style="display: block; margin: auto;" /></p>
-<p>
-<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-matched-loading-plots-20">
-Past versions of matched-loading-plots-20.png
-</button>
-</p>
-<div id="fig-matched-loading-plots-20" class="collapse">
-<div class="table-responsive">
-<table class="table table-condensed table-hover">
-<thead>
-<tr>
-<th>
-Version
-</th>
-<th>
-Author
-</th>
-<th>
-Date
-</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>
-<a href="https://github.com/junmingguan/misc/blob/15298fc600a23e8248941d2e79f236fd59147055/docs/figure/real_data_GEUVADIS.Rmd/matched-loading-plots-20.png" target="_blank">15298fc</a>
-</td>
-<td>
-junmingguan
-</td>
-<td>
-2026-12-03
-</td>
-</tr>
-</tbody>
-</table>
-</div>
-</div>
 </div>
 </div>
 <div id="agreement-logphi3" class="section level4 tabset">
@@ -7138,160 +6183,12 @@ junmingguan
 <div id="agreement-logphi3-population" class="section level5">
 <h5>Population</h5>
 <p><img src="figure/real_data_GEUVADIS.Rmd/matched-loading-plots-21.png" alt="" width="100%" style="display: block; margin: auto;" /></p>
-<p>
-<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-matched-loading-plots-21">
-Past versions of matched-loading-plots-21.png
-</button>
-</p>
-<div id="fig-matched-loading-plots-21" class="collapse">
-<div class="table-responsive">
-<table class="table table-condensed table-hover">
-<thead>
-<tr>
-<th>
-Version
-</th>
-<th>
-Author
-</th>
-<th>
-Date
-</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>
-<a href="https://github.com/junmingguan/misc/blob/15298fc600a23e8248941d2e79f236fd59147055/docs/figure/real_data_GEUVADIS.Rmd/matched-loading-plots-21.png" target="_blank">15298fc</a>
-</td>
-<td>
-junmingguan
-</td>
-<td>
-2026-12-03
-</td>
-</tr>
-</tbody>
-</table>
-</div>
-</div>
 <p><img src="figure/real_data_GEUVADIS.Rmd/matched-loading-plots-22.png" alt="" width="100%" style="display: block; margin: auto;" /></p>
-<p>
-<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-matched-loading-plots-22">
-Past versions of matched-loading-plots-22.png
-</button>
-</p>
-<div id="fig-matched-loading-plots-22" class="collapse">
-<div class="table-responsive">
-<table class="table table-condensed table-hover">
-<thead>
-<tr>
-<th>
-Version
-</th>
-<th>
-Author
-</th>
-<th>
-Date
-</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>
-<a href="https://github.com/junmingguan/misc/blob/15298fc600a23e8248941d2e79f236fd59147055/docs/figure/real_data_GEUVADIS.Rmd/matched-loading-plots-22.png" target="_blank">15298fc</a>
-</td>
-<td>
-junmingguan
-</td>
-<td>
-2026-12-03
-</td>
-</tr>
-</tbody>
-</table>
-</div>
-</div>
 </div>
 <div id="agreement-logphi3-lab" class="section level5">
 <h5>Lab</h5>
 <p><img src="figure/real_data_GEUVADIS.Rmd/matched-loading-plots-23.png" alt="" width="100%" style="display: block; margin: auto;" /></p>
-<p>
-<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-matched-loading-plots-23">
-Past versions of matched-loading-plots-23.png
-</button>
-</p>
-<div id="fig-matched-loading-plots-23" class="collapse">
-<div class="table-responsive">
-<table class="table table-condensed table-hover">
-<thead>
-<tr>
-<th>
-Version
-</th>
-<th>
-Author
-</th>
-<th>
-Date
-</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>
-<a href="https://github.com/junmingguan/misc/blob/15298fc600a23e8248941d2e79f236fd59147055/docs/figure/real_data_GEUVADIS.Rmd/matched-loading-plots-23.png" target="_blank">15298fc</a>
-</td>
-<td>
-junmingguan
-</td>
-<td>
-2026-12-03
-</td>
-</tr>
-</tbody>
-</table>
-</div>
-</div>
 <p><img src="figure/real_data_GEUVADIS.Rmd/matched-loading-plots-24.png" alt="" width="100%" style="display: block; margin: auto;" /></p>
-<p>
-<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-matched-loading-plots-24">
-Past versions of matched-loading-plots-24.png
-</button>
-</p>
-<div id="fig-matched-loading-plots-24" class="collapse">
-<div class="table-responsive">
-<table class="table table-condensed table-hover">
-<thead>
-<tr>
-<th>
-Version
-</th>
-<th>
-Author
-</th>
-<th>
-Date
-</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>
-<a href="https://github.com/junmingguan/misc/blob/15298fc600a23e8248941d2e79f236fd59147055/docs/figure/real_data_GEUVADIS.Rmd/matched-loading-plots-24.png" target="_blank">15298fc</a>
-</td>
-<td>
-junmingguan
-</td>
-<td>
-2026-12-03
-</td>
-</tr>
-</tbody>
-</table>
-</div>
-</div>
 </div>
 </div>
 </div>
