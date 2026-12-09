@@ -1,0 +1,188 @@
+---
+title: "EBproj with fixed point-exponential priors"
+output: workflowr::wflow_html
+---
+
+```{r setup, include=FALSE}
+library(ggplot2)
+root <- if (dir.exists("code")) "." else ".."
+for (file in c("ebnm_centered_exponential.R", "ebnm_centered_spike_exponential.R",
+               "ebproj_newton_functions.R", "ica_loading_plots.R")) {
+  source(file.path(root, "code", file), local = TRUE)
+}
+knitr::opts_chunk$set(fig.width = 13, fig.height = 8, out.width = "100%")
+```
+
+## Simulation
+
+We $X=SA^\top+E$ with 1,000 rows and 500 cols, where $S$ has 4 nonoverlapping bianry columns, with 100, 200, 300 and 400 nonzero entries in each. The entries of $A$ and $E$ are independent standard normals.
+
+```{r simulate}
+set.seed(1)
+n <- 1000
+p <- 500
+group_sizes <- c(100, 200, 300, 400)
+group <- factor(rep(paste0("G", seq_along(group_sizes)), group_sizes))
+S <- diag(length(group_sizes))[as.integer(group), , drop = FALSE]
+colnames(S) <- levels(group)
+A <- matrix(rnorm(p * ncol(S)), nrow = p)
+E <- matrix(rnorm(n * p), nrow = n)
+X <- tcrossprod(S, A) + E
+
+k <- ncol(S) - 1
+U <- svd(scale(X, scale = FALSE), nu = k, nv = 0)$u
+stopifnot(all(dim(X) == c(n, p)), all(rowSums(S) == 1),
+          all(colSums(S) == group_sizes), max(abs(colMeans(U))) < 1e-8,
+          max(abs(crossprod(U) - diag(k))) < 1e-8)
+```
+
+## Rank-1 EBproj
+
+Code for fitting EBproj.
+
+```{r fits}
+q_values <- c(0.1, 0.2, 0.3, 0.4)
+sigma2_values <- c(1, 0.1)
+prior_scale <- 2
+fixed_settings <- expand.grid(q = q_values, sigma2 = sigma2_values)
+
+set.seed(2)
+n_random <- 1000L
+random_starts <- matrix(rnorm(k * n_random), nrow = k)
+contrast_targets <- cbind(S, `G1+G2` = S[, "G1"] + S[, "G2"])
+contrast_starts <- crossprod(U, scale(contrast_targets, scale = FALSE))
+starts <- cbind(random_starts, contrast_starts)
+starts <- sweep(starts, 2, sqrt(colSums(starts^2)), "/")
+n_starts <- ncol(starts)
+union_index <- n_random + match("G1+G2", colnames(contrast_targets))
+
+workers <- if (.Platform$OS.type == "unix") getOption("mc.cores", 4L) else 1L
+fit_setting <- function(q, sigma2) {
+  prior <- centered_spike_exponential(p = q, c = prior_scale)
+  fits <- parallel::mclapply(seq_len(n_starts), function(j) {
+    eb_proj_newton(U, ebnm_fn = ebnm_centered_spike_exponential,
+                   w_init = starts[, j], g_init = prior, sigma2 = sigma2,
+                   hessian = "tangent_trace", fix_g = TRUE, fix_tau = TRUE,
+                   maxiter = 100L)
+  }, mc.cores = workers, mc.set.seed = FALSE)
+  stopifnot(all(vapply(fits, function(fit) {
+    all(is.finite(fit$x)) && is.finite(fit$objective) &&
+      identical(fit$fitted_g, prior) && abs(fit$sigma2 - sigma2) < 1e-12
+  }, logical(1))))
+  fits
+}
+
+fits_by_setting <- Map(fit_setting, fixed_settings$q, fixed_settings$sigma2)
+```
+
+## Local-optimum condition {#local-optimum-condition .tabset}
+
+We fix $c=2$, and consider $\sigma^2=1, 0.1$ and $q=0.1, 0.2, 0.3, 0.4$, where $q=1-\pi_0$ is the slab proportion.
+
+Based on results in [here](https://junmingguan.github.io/EBproj/theory/ebproj-pt-exp-prior.html), which says that for a direction that partitions groups into two clusters, with the smaller cluster accounting for proportion $\pi$, if
+
+$$
+\sigma^2 \ge c(1-q)(cq-\sqrt{\pi / (1-\pi)}),
+$$
+
+then this solution (1) is a local optimum if the smaller cluster is a single group; (2) is a saddle point if both clusters are unions are more than 1 group.
+
+```{r group-condition, echo=FALSE, results='asis'}
+group_fractions <- colMeans(contrast_targets)
+smaller_fractions <- pmin(group_fractions, 1 - group_fractions)
+minimum_variance <- outer(smaller_fractions, q_values, function(r, q) {
+  prior_scale * (1 - q) * (prior_scale * q - sqrt(r / (1 - r)))
+})
+cat('<style>
+#local-optimum-condition table { margin-top: 1em; }
+#local-optimum-condition th,
+#local-optimum-condition td { padding: 6px 18px; }
+#local-optimum-condition th + th,
+#local-optimum-condition td + td { border-left: 1px solid #ddd; }
+</style>
+')
+
+for (variance in sigma2_values) {
+  variance_id <- if (variance == 1) "condition-variance-1" else "condition-variance-01"
+  active <- if (variance == 0.1) " .active" else ""
+  cat(sprintf("\n\n### Fixed variance %g {#%s .tabset%s}\n\n", variance, variance_id, active))
+  for (j in seq_along(q_values)) {
+    q <- q_values[j]
+    active <- if (variance == 0.1 && q == 0.3) " .active" else ""
+    cat(sprintf("\n\n#### q = %.1f {#%s-q-%d%s}\n\n", q, variance_id, j, active))
+    condition_table <- data.frame(
+      group = names(group_fractions), proportion = smaller_fractions,
+      meets = ifelse(variance >= minimum_variance[, j], "Yes", "No")
+    )
+    print(knitr::kable(condition_table, format = "html", row.names = FALSE,
+                       col.names = c("Group", "Smaller proportion (π)", "Meets condition")))
+    cat("\n\n")
+  }
+}
+```
+
+Also note that with $\sigma^2=1, c=2$, the stricter condition
+
+$$
+\sigma^2 \ge c^2q(1-q)
+$$
+
+is met for all $q=0.1,0.2,0.3,0.4$.
+
+## Visualizing solutions {.tabset}
+
+We try 1000 random initializations and init from G1+G2. Colored points are the projection scores by group, and
+open circles show the corresponding posterior means.
+
+
+```{r clusters}
+clusters_by_setting <- lapply(fits_by_setting, function(fits) {
+  loadings <- vapply(fits, `[[`, numeric(n), "x")
+  objective <- vapply(fits, `[[`, numeric(1), "objective")
+  converged <- which(vapply(fits, `[[`, logical(1), "converged"))
+  cluster <- rep(NA_integer_, n_starts)
+  cluster[converged] <- if (length(converged) > 1L) {
+    tree <- hclust(as.dist(1 - abs(cor(loadings[, converged]))), method = "complete")
+    cutree(tree, h = 1 - 0.9)
+  } else seq_along(converged)
+  representatives <- converged[!duplicated(cluster[converged])]
+  cluster_sizes <- tabulate(cluster)[cluster[representatives]]
+  stopifnot(sum(cluster_sizes) == length(converged))
+
+  plot_indices <- c(representatives, union_index)
+  list(plot_loadings = loadings[, plot_indices, drop = FALSE],
+       posterior_mean = vapply(fits[plot_indices], function(fit) fit$posterior$mean, numeric(n)),
+       union_objective = objective[union_index],
+       cluster_sizes = cluster_sizes,
+       cluster_objectives = objective[representatives])
+})
+```
+
+```{r cluster-plots, echo=FALSE, results='asis'}
+show_clusters <- function(result, title) {
+  panel_order <- order(result$cluster_objectives)
+  plots <- ica_loading_panels(
+    result$plot_loadings,
+    labels = c(sprintf("n:%d obj:%.3f", result$cluster_sizes, result$cluster_objectives),
+               sprintf("G1+G2 start, obj:%.3f", result$union_objective)),
+    group = group, sample_order = order(group),
+    palette = c("#E41A1C", "#377EB8", "#4DAF4A", "#984EA3"),
+    legend_title = "True group", title = title,
+    panel_order = c(panel_order, ncol(result$plot_loadings)),
+    point_size = 1, legend_point_size = 4.5, posterior_mean = result$posterior_mean
+  )
+  for (plot in plots) print(plot)
+  cat("\n\n")
+}
+
+for (j in seq_along(sigma2_values)) {
+  variance <- sigma2_values[j]
+  cat(sprintf("\n\n### Fixed variance %g {#fixed-variance-%d .tabset}\n\n", variance, j))
+  for (i in which(fixed_settings$sigma2 == variance)) {
+    q <- fixed_settings$q[i]
+    cat(sprintf("\n\n#### q = %.1f {#fixed-setting-%d}\n\n", q, i))
+    show_clusters(clusters_by_setting[[i]],
+                  sprintf("EBproj projections (q = %.1f, variance = %g)", q, variance))
+  }
+}
+```
