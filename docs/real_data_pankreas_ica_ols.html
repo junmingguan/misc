@@ -1,0 +1,1927 @@
+<!DOCTYPE html>
+
+<html>
+
+<head>
+
+<meta charset="utf-8" />
+<meta name="generator" content="pandoc" />
+<meta http-equiv="X-UA-Compatible" content="IE=EDGE" />
+
+
+
+
+<title>Rank-1 FastICA on residuals on human pancreas CEL-seq2 data</title>
+
+<script src="site_libs/header-attrs-2.31/header-attrs.js"></script>
+<script src="site_libs/jquery-3.6.0/jquery-3.6.0.min.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link href="site_libs/bootstrap-3.3.5/css/yeti.min.css" rel="stylesheet" />
+<script src="site_libs/bootstrap-3.3.5/js/bootstrap.min.js"></script>
+<script src="site_libs/bootstrap-3.3.5/shim/html5shiv.min.js"></script>
+<script src="site_libs/bootstrap-3.3.5/shim/respond.min.js"></script>
+<style>h1 {font-size: 34px;}
+       h1.title {font-size: 38px;}
+       h2 {font-size: 30px;}
+       h3 {font-size: 24px;}
+       h4 {font-size: 18px;}
+       h5 {font-size: 16px;}
+       h6 {font-size: 12px;}
+       code {color: inherit; background-color: rgba(0, 0, 0, 0.04);}
+       pre:not([class]) { background-color: white }</style>
+<script src="site_libs/jqueryui-1.13.2/jquery-ui.min.js"></script>
+<link href="site_libs/tocify-1.9.1/jquery.tocify.css" rel="stylesheet" />
+<script src="site_libs/tocify-1.9.1/jquery.tocify.js"></script>
+<script src="site_libs/navigation-1.1/tabsets.js"></script>
+<link href="site_libs/highlightjs-9.12.0/textmate.css" rel="stylesheet" />
+<script src="site_libs/highlightjs-9.12.0/highlight.js"></script>
+<link href="site_libs/font-awesome-6.5.2/css/all.min.css" rel="stylesheet" />
+<link href="site_libs/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet" />
+
+<link rel="icon" href="https://github.com/workflowr/workflowr-assets/raw/main/img/reproducible.png">
+<!-- Add a small amount of space between sections. -->
+<style type="text/css">
+div.section {
+  padding-top: 12px;
+}
+</style>
+
+
+
+<style type="text/css">
+  code{white-space: pre-wrap;}
+  span.smallcaps{font-variant: small-caps;}
+  span.underline{text-decoration: underline;}
+  div.column{display: inline-block; vertical-align: top; width: 50%;}
+  div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+  ul.task-list{list-style: none;}
+    </style>
+
+<style type="text/css">code{white-space: pre;}</style>
+<script type="text/javascript">
+if (window.hljs) {
+  hljs.configure({languages: []});
+  hljs.initHighlightingOnLoad();
+  if (document.readyState && document.readyState === "complete") {
+    window.setTimeout(function() { hljs.initHighlighting(); }, 0);
+  }
+}
+</script>
+
+
+
+
+
+
+<link rel="stylesheet" href="custom.css" type="text/css" />
+
+
+
+<style type = "text/css">
+.main-container {
+  max-width: 940px;
+  margin-left: auto;
+  margin-right: auto;
+}
+img {
+  max-width:100%;
+}
+.tabbed-pane {
+  padding-top: 12px;
+}
+.html-widget {
+  margin-bottom: 20px;
+}
+button.code-folding-btn:focus {
+  outline: none;
+}
+summary {
+  display: list-item;
+}
+details > summary > p:only-child {
+  display: inline;
+}
+pre code {
+  padding: 0;
+}
+</style>
+
+
+<style type="text/css">
+.dropdown-submenu {
+  position: relative;
+}
+.dropdown-submenu>.dropdown-menu {
+  top: 0;
+  left: 100%;
+  margin-top: -6px;
+  margin-left: -1px;
+  border-radius: 0 6px 6px 6px;
+}
+.dropdown-submenu:hover>.dropdown-menu {
+  display: block;
+}
+.dropdown-submenu>a:after {
+  display: block;
+  content: " ";
+  float: right;
+  width: 0;
+  height: 0;
+  border-color: transparent;
+  border-style: solid;
+  border-width: 5px 0 5px 5px;
+  border-left-color: #cccccc;
+  margin-top: 5px;
+  margin-right: -10px;
+}
+.dropdown-submenu:hover>a:after {
+  border-left-color: #adb5bd;
+}
+.dropdown-submenu.pull-left {
+  float: none;
+}
+.dropdown-submenu.pull-left>.dropdown-menu {
+  left: -100%;
+  margin-left: 10px;
+  border-radius: 6px 0 6px 6px;
+}
+</style>
+
+<script type="text/javascript">
+// manage active state of menu based on current page
+$(document).ready(function () {
+  // active menu anchor
+  href = window.location.pathname
+  href = href.substr(href.lastIndexOf('/') + 1)
+  if (href === "")
+    href = "index.html";
+  var menuAnchor = $('a[href="' + href + '"]');
+
+  // mark the anchor link active (and if it's in a dropdown, also mark that active)
+  var dropdown = menuAnchor.closest('li.dropdown');
+  if (window.bootstrap) { // Bootstrap 4+
+    menuAnchor.addClass('active');
+    dropdown.find('> .dropdown-toggle').addClass('active');
+  } else { // Bootstrap 3
+    menuAnchor.parent().addClass('active');
+    dropdown.addClass('active');
+  }
+
+  // Navbar adjustments
+  var navHeight = $(".navbar").first().height() + 15;
+  var style = document.createElement('style');
+  var pt = "padding-top: " + navHeight + "px; ";
+  var mt = "margin-top: -" + navHeight + "px; ";
+  var css = "";
+  // offset scroll position for anchor links (for fixed navbar)
+  for (var i = 1; i <= 6; i++) {
+    css += ".section h" + i + "{ " + pt + mt + "}\n";
+  }
+  style.innerHTML = "body {" + pt + "padding-bottom: 40px; }\n" + css;
+  document.head.appendChild(style);
+});
+</script>
+
+<!-- tabsets -->
+
+<style type="text/css">
+.tabset-dropdown > .nav-tabs {
+  display: inline-table;
+  max-height: 500px;
+  min-height: 44px;
+  overflow-y: auto;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+}
+
+.tabset-dropdown > .nav-tabs > li.active:before, .tabset-dropdown > .nav-tabs.nav-tabs-open:before {
+  content: "\e259";
+  font-family: 'Glyphicons Halflings';
+  display: inline-block;
+  padding: 10px;
+  border-right: 1px solid #ddd;
+}
+
+.tabset-dropdown > .nav-tabs.nav-tabs-open > li.active:before {
+  content: "\e258";
+  font-family: 'Glyphicons Halflings';
+  border: none;
+}
+
+.tabset-dropdown > .nav-tabs > li.active {
+  display: block;
+}
+
+.tabset-dropdown > .nav-tabs > li > a,
+.tabset-dropdown > .nav-tabs > li > a:focus,
+.tabset-dropdown > .nav-tabs > li > a:hover {
+  border: none;
+  display: inline-block;
+  border-radius: 4px;
+  background-color: transparent;
+}
+
+.tabset-dropdown > .nav-tabs.nav-tabs-open > li {
+  display: block;
+  float: none;
+}
+
+.tabset-dropdown > .nav-tabs > li {
+  display: none;
+}
+</style>
+
+<!-- code folding -->
+
+
+
+<style type="text/css">
+
+#TOC {
+  margin: 25px 0px 20px 0px;
+}
+@media (max-width: 768px) {
+#TOC {
+  position: relative;
+  width: 100%;
+}
+}
+
+@media print {
+.toc-content {
+  /* see https://github.com/w3c/csswg-drafts/issues/4434 */
+  float: right;
+}
+}
+
+.toc-content {
+  padding-left: 30px;
+  padding-right: 40px;
+}
+
+div.main-container {
+  max-width: 1200px;
+}
+
+div.tocify {
+  width: 20%;
+  max-width: 260px;
+  max-height: 85%;
+}
+
+@media (min-width: 768px) and (max-width: 991px) {
+  div.tocify {
+    width: 25%;
+  }
+}
+
+@media (max-width: 767px) {
+  div.tocify {
+    width: 100%;
+    max-width: none;
+  }
+}
+
+.tocify ul, .tocify li {
+  line-height: 20px;
+}
+
+.tocify-subheader .tocify-item {
+  font-size: 0.90em;
+}
+
+.tocify .list-group-item {
+  border-radius: 0px;
+}
+
+
+</style>
+
+
+
+</head>
+
+<body>
+
+
+<div class="container-fluid main-container">
+
+
+<!-- setup 3col/9col grid for toc_float and main content  -->
+<div class="row">
+<div class="col-xs-12 col-sm-4 col-md-3">
+<div id="TOC" class="tocify">
+</div>
+</div>
+
+<div class="toc-content col-xs-12 col-sm-8 col-md-9">
+
+
+
+
+<div class="navbar navbar-default  navbar-fixed-top" role="navigation">
+  <div class="container">
+    <div class="navbar-header">
+      <button type="button" class="navbar-toggle collapsed" data-toggle="collapse" data-bs-toggle="collapse" data-target="#navbar" data-bs-target="#navbar">
+        <span class="icon-bar"></span>
+        <span class="icon-bar"></span>
+        <span class="icon-bar"></span>
+      </button>
+      <a class="navbar-brand" href="index.html">misc</a>
+    </div>
+    <div id="navbar" class="navbar-collapse collapse">
+      <ul class="nav navbar-nav">
+        <li>
+  <a href="index.html">Home</a>
+</li>
+<li>
+  <a href="about.html">About</a>
+</li>
+<li>
+  <a href="license.html">License</a>
+</li>
+      </ul>
+      <ul class="nav navbar-nav navbar-right">
+        <li>
+  <a href="https://github.com/junmingguan/misc">
+    <span class="fab fa-github"></span>
+     
+    Source code
+  </a>
+</li>
+      </ul>
+    </div><!--/.nav-collapse -->
+  </div><!--/.container -->
+</div><!--/.navbar -->
+
+<div id="header">
+
+
+
+<h1 class="title toc-ignore">Rank-1 FastICA on residuals on human
+pancreas CEL-seq2 data</h1>
+
+</div>
+
+
+<p>
+<button type="button" class="btn btn-default btn-workflowr btn-workflowr-report" data-toggle="collapse" data-target="#workflowr-report">
+<span class="glyphicon glyphicon-list" aria-hidden="true"></span>
+workflowr <span class="glyphicon glyphicon-ok text-success"
+aria-hidden="true"></span>
+</button>
+</p>
+<div id="workflowr-report" class="collapse">
+<ul class="nav nav-tabs">
+<li class="active">
+<a data-toggle="tab" href="#summary">Summary</a>
+</li>
+<li>
+<a data-toggle="tab" href="#checks"> Checks <span
+class="glyphicon glyphicon-ok text-success" aria-hidden="true"></span>
+</a>
+</li>
+<li>
+<a data-toggle="tab" href="#versions">Past versions</a>
+</li>
+</ul>
+<div class="tab-content">
+<div id="summary" class="tab-pane fade in active">
+<p>
+<strong>Last updated:</strong> 2026-12-11
+</p>
+<p>
+<strong>Checks:</strong> <span
+class="glyphicon glyphicon-ok text-success" aria-hidden="true"></span> 7
+<span class="glyphicon glyphicon-exclamation-sign text-danger"
+aria-hidden="true"></span> 0
+</p>
+<p>
+<strong>Knit directory:</strong> <code>misc/</code> <span
+class="glyphicon glyphicon-question-sign" aria-hidden="true"
+title="This is the local directory in which the code in this file was executed.">
+</span>
+</p>
+<p>
+This reproducible <a href="https://rmarkdown.rstudio.com">R Markdown</a>
+analysis was created with <a
+  href="https://github.com/workflowr/workflowr">workflowr</a> (version
+1.7.2). The <em>Checks</em> tab describes the reproducibility checks
+that were applied when the results were created. The <em>Past
+versions</em> tab lists the development history.
+</p>
+<hr>
+</div>
+<div id="checks" class="tab-pane fade">
+<div id="workflowr-checks" class="panel-group">
+<div class="panel panel-default">
+<div class="panel-heading">
+<p class="panel-title">
+<a data-toggle="collapse" data-parent="#workflowr-checks" href="#strongRMarkdownfilestronguptodate">
+<span class="glyphicon glyphicon-ok text-success"
+aria-hidden="true"></span> <strong>R Markdown file:</strong> up-to-date
+</a>
+</p>
+</div>
+<div id="strongRMarkdownfilestronguptodate"
+class="panel-collapse collapse">
+<div class="panel-body">
+<p>Great! Since the R Markdown file has been committed to the Git
+repository, you know the exact version of the code that produced these
+results.</p>
+</div>
+</div>
+</div>
+<div class="panel panel-default">
+<div class="panel-heading">
+<p class="panel-title">
+<a data-toggle="collapse" data-parent="#workflowr-checks" href="#strongEnvironmentstrongempty">
+<span class="glyphicon glyphicon-ok text-success"
+aria-hidden="true"></span> <strong>Environment:</strong> empty </a>
+</p>
+</div>
+<div id="strongEnvironmentstrongempty" class="panel-collapse collapse">
+<div class="panel-body">
+<p>Great job! The global environment was empty. Objects defined in the
+global environment can affect the analysis in your R Markdown file in
+unknown ways. For reproduciblity it’s best to always run the code in an
+empty environment.</p>
+</div>
+</div>
+</div>
+<div class="panel panel-default">
+<div class="panel-heading">
+<p class="panel-title">
+<a data-toggle="collapse" data-parent="#workflowr-checks" href="#strongSeedstrongcodesetseed20251108code">
+<span class="glyphicon glyphicon-ok text-success"
+aria-hidden="true"></span> <strong>Seed:</strong>
+<code>set.seed(20251108)</code> </a>
+</p>
+</div>
+<div id="strongSeedstrongcodesetseed20251108code"
+class="panel-collapse collapse">
+<div class="panel-body">
+<p>The command <code>set.seed(20251108)</code> was run prior to running
+the code in the R Markdown file. Setting a seed ensures that any results
+that rely on randomness, e.g. subsampling or permutations, are
+reproducible.</p>
+</div>
+</div>
+</div>
+<div class="panel panel-default">
+<div class="panel-heading">
+<p class="panel-title">
+<a data-toggle="collapse" data-parent="#workflowr-checks" href="#strongSessioninformationstrongrecorded">
+<span class="glyphicon glyphicon-ok text-success"
+aria-hidden="true"></span> <strong>Session information:</strong>
+recorded </a>
+</p>
+</div>
+<div id="strongSessioninformationstrongrecorded"
+class="panel-collapse collapse">
+<div class="panel-body">
+<p>Great job! Recording the operating system, R version, and package
+versions is critical for reproducibility.</p>
+</div>
+</div>
+</div>
+<div class="panel panel-default">
+<div class="panel-heading">
+<p class="panel-title">
+<a data-toggle="collapse" data-parent="#workflowr-checks" href="#strongCachestrongnone">
+<span class="glyphicon glyphicon-ok text-success"
+aria-hidden="true"></span> <strong>Cache:</strong> none </a>
+</p>
+</div>
+<div id="strongCachestrongnone" class="panel-collapse collapse">
+<div class="panel-body">
+<p>Nice! There were no cached chunks for this analysis, so you can be
+confident that you successfully produced the results during this
+run.</p>
+</div>
+</div>
+</div>
+<div class="panel panel-default">
+<div class="panel-heading">
+<p class="panel-title">
+<a data-toggle="collapse" data-parent="#workflowr-checks" href="#strongFilepathsstrongrelative">
+<span class="glyphicon glyphicon-ok text-success"
+aria-hidden="true"></span> <strong>File paths:</strong> relative </a>
+</p>
+</div>
+<div id="strongFilepathsstrongrelative" class="panel-collapse collapse">
+<div class="panel-body">
+<p>Great job! Using relative paths to the files within your workflowr
+project makes it easier to run your code on other machines.</p>
+</div>
+</div>
+</div>
+<div class="panel panel-default">
+<div class="panel-heading">
+<p class="panel-title">
+<a data-toggle="collapse" data-parent="#workflowr-checks" href="#strongRepositoryversionstrongahrefhttpsgithubcomjunmingguanmisctreedbbf16f35be57fe34b4a7adbc973f251dd3bb6cbtargetblankdbbf16fa">
+<span class="glyphicon glyphicon-ok text-success"
+aria-hidden="true"></span> <strong>Repository version:</strong>
+<a href="https://github.com/junmingguan/misc/tree/dbbf16f35be57fe34b4a7adbc973f251dd3bb6cb" target="_blank">dbbf16f</a>
+</a>
+</p>
+</div>
+<div
+id="strongRepositoryversionstrongahrefhttpsgithubcomjunmingguanmisctreedbbf16f35be57fe34b4a7adbc973f251dd3bb6cbtargetblankdbbf16fa"
+class="panel-collapse collapse">
+<div class="panel-body">
+<p>
+Great! You are using Git for version control. Tracking code development
+and connecting the code version to the results is critical for
+reproducibility.
+</p>
+<p>
+The results in this page were generated with repository version
+<a href="https://github.com/junmingguan/misc/tree/dbbf16f35be57fe34b4a7adbc973f251dd3bb6cb" target="_blank">dbbf16f</a>.
+See the <em>Past versions</em> tab to see a history of the changes made
+to the R Markdown and HTML files.
+</p>
+<p>
+Note that you need to be careful to ensure that all relevant files for
+the analysis have been committed to Git prior to generating the results
+(you can use <code>wflow_publish</code> or
+<code>wflow_git_commit</code>). workflowr only checks the R Markdown
+file, but you know if there are other scripts or data files that it
+depends on. Below is the status of the Git repository when the results
+were generated:
+</p>
+<pre><code>
+Ignored files:
+    Ignored:    .DS_Store
+    Ignored:    .Rhistory
+    Ignored:    .Rproj.user/
+    Ignored:    .luarc.json
+    Ignored:    _extensions/
+    Ignored:    analysis/.DS_Store
+    Ignored:    analysis/figure/
+    Ignored:    analysis/ica_cubic_equal_groups.html
+    Ignored:    analysis/pancreas_cytokine_cache/
+    Ignored:    analysis/pancreas_endocrinogenesis_cache/
+    Ignored:    analysis/pancreas_random_ica.html
+    Ignored:    analysis/presentation.html
+    Ignored:    analysis/proposal.html
+    Ignored:    analysis/proposal1.html
+    Ignored:    analysis/proposal_files/
+    Ignored:    analysis/proposal_plots/
+    Ignored:    analysis/proposal_simulations/
+    Ignored:    analysis/simulation_celltype_donor_cache/
+    Ignored:    data/.DS_Store
+    Ignored:    data/hgdp_hap_matrix.rds
+    Ignored:    data/hgdp_meta.rds
+    Ignored:    output/tgp/
+
+Untracked files:
+    Untracked:  Rplots.pdf
+    Untracked:  analysis/.gitignore
+    Untracked:  analysis/assets/
+    Untracked:  analysis/eb_projection_pursuit.Rmd
+    Untracked:  analysis/ebica_math.md
+    Untracked:  analysis/ebproj_centered_pt_exp.Rmd
+    Untracked:  analysis/ebproj_investigate_combined_sources.Rmd
+    Untracked:  analysis/ebproj_single_cell_experiment.Rmd
+    Untracked:  analysis/ebproj_theory_experiments.Rmd
+    Untracked:  analysis/ebproj_vs_ica_dependence.Rmd
+    Untracked:  analysis/ebproj_vs_ica_failure.Rmd
+    Untracked:  analysis/ebproj_zhengmix4eq.Rmd
+    Untracked:  analysis/flashier_min_eg.Rmd
+    Untracked:  analysis/ica_pt_exp.Rmd
+    Untracked:  analysis/ica_unbalanced_examples.Rmd
+    Untracked:  analysis/ica_vs_flash_r1_rad copy.Rmd
+    Untracked:  analysis/ica_vs_flash_r1_rad.Rmd
+    Untracked:  analysis/ica_vs_flash_r1_update_2.Rmd
+    Untracked:  analysis/index_bacup.Rmd
+    Untracked:  analysis/mprodenica_binary.Rmd
+    Untracked:  analysis/note.md
+    Untracked:  analysis/notes.Rmd
+    Untracked:  analysis/pancreas_random_ica.Rmd
+    Untracked:  analysis/preemble.tex
+    Untracked:  analysis/presentation.qmd
+    Untracked:  analysis/proposal-theme.scss
+    Untracked:  analysis/proposal.qmd
+    Untracked:  analysis/proposal1.qmd
+    Untracked:  analysis/proposal1_files/
+    Untracked:  analysis/proposal_report.pdf
+    Untracked:  analysis/proposal_report.qmd
+    Untracked:  analysis/proposal_report_short.pdf
+    Untracked:  analysis/proposal_report_short.qmd
+    Untracked:  analysis/real_data_GEUVADIS.md
+    Untracked:  analysis/real_data_Replogle_et_al.Rmd
+    Untracked:  analysis/real_data_SNPRelate.Rmd
+    Untracked:  analysis/real_data_hgdp.Rmd
+    Untracked:  analysis/real_data_note.md
+    Untracked:  analysis/real_data_pankreas_ebmf.Rmd
+    Untracked:  analysis/real_data_pankreas_ica_ebmf.Rmd
+    Untracked:  analysis/real_data_tgp.Rmd
+    Untracked:  analysis/references.bib
+    Untracked:  analysis/sep_29.qmd
+    Untracked:  analysis/tree_example.Rmd
+    Untracked:  code/GEUVADIS/
+    Untracked:  code/download_hgdp.sh
+    Untracked:  code/download_hgdp_ranges.py
+    Untracked:  code/ebnm_centered_exponential.R
+    Untracked:  code/ebnm_centered_spike_exponential.R
+    Untracked:  code/ebnm_normalized_bernoulli.R
+    Untracked:  code/ebnm_normalized_point_exponential.R
+    Untracked:  code/ebnm_two_point.R
+    Untracked:  code/ebproj_centered_exponential.R
+    Untracked:  code/ebproj_centered_exponential.md
+    Untracked:  code/ebproj_exponential_joint.R
+    Untracked:  code/ebproj_functions.R
+    Untracked:  code/ebproj_multidimensional_plan.md
+    Untracked:  code/ebproj_newton_functions.R
+    Untracked:  code/fit_GEUVADIS.R
+    Untracked:  code/fit_pancreas_donor_starts.R
+    Untracked:  code/fit_pankreas_cel_seq2.R
+    Untracked:  code/fit_tangent_ica.R
+    Untracked:  code/fit_tgp.R
+    Untracked:  code/ica_logcosh_population_search.R
+    Untracked:  code/mprodenica_binary.R
+    Untracked:  code/mw_functions.R
+    Untracked:  code/prep_hgdp_data.R
+    Untracked:  code/process_htgp.R
+    Untracked:  code/process_tgp.R
+    Untracked:  code/process_tgp_rank1_filtered.R
+    Untracked:  code/proposal_feature_split_plots.R
+    Untracked:  code/proposal_feature_splits.R
+    Untracked:  code/proposal_plots.R
+    Untracked:  code/proposal_report_celltype_donor_random_starts.R
+    Untracked:  code/proposal_report_pancreas_random_starts.R
+    Untracked:  code/proposal_report_random_starts.R
+    Untracked:  code/proposal_report_representatives.R
+    Untracked:  code/proposal_simulations.R
+    Untracked:  code/proposal_source_heatmaps.R
+    Untracked:  code/rank1_ica_optimizers.R
+    Untracked:  code/rank1_ica_runner.R
+    Untracked:  code/references.bib
+    Untracked:  code/robust_binary_decomposition.R
+    Untracked:  code/robust_binary_decomposition.md
+    Untracked:  code/tests/
+    Untracked:  code/tgp_chromosome_pca.R
+    Untracked:  code/tgp_ica_comparison.R
+    Untracked:  code/tgp_rank1_row_starts.R
+    Untracked:  code/validate_hgdp_data.R
+    Untracked:  code/vcf_thin.c
+    Untracked:  commit.sh
+    Untracked:  data/GEUVADIS/
+    Untracked:  data/HGDP/
+    Untracked:  data/SNPRelate/
+    Untracked:  data/clustered_mean_gene_expression_figs2-4.csv.gz
+    Untracked:  data/pancreas.RData
+    Untracked:  data/pancreas_cytokine_lsa.RData
+    Untracked:  data/pancreas_endocrine.RData
+    Untracked:  data/tgp/
+    Untracked:  data/tgp_data_matrix.rds
+    Untracked:  data/tgp_meta.rds
+    Untracked:  data/zhu_et_al/
+    Untracked:  output/GEUVADIS/
+    Untracked:  output/SNPRelate/
+    Untracked:  output/eb_projection_pursuit/
+    Untracked:  output/ebproj_bernoulli_projector/
+    Untracked:  output/ebproj_centered_pt_exp/
+    Untracked:  output/ebproj_combined_sources/
+    Untracked:  output/ebproj_cube_example/
+    Untracked:  output/ebproj_four_groups/
+    Untracked:  output/ebproj_gaussian_groups/
+    Untracked:  output/ebproj_noiseless_groups/
+    Untracked:  output/ebproj_phase_transition/
+    Untracked:  output/ica_gaussian_noise/
+    Untracked:  output/ica_logcosh_combinations/
+    Untracked:  output/ica_logcosh_point_exponential_mixture/
+    Untracked:  output/ica_logcosh_point_exponential_population/
+    Untracked:  output/ica_pt_exp/
+    Untracked:  output/mprodenica_binary/
+    Untracked:  output/pancreas_random_ica/
+    Untracked:  output/proposal_bernoulli_preview.png
+    Untracked:  output/proposal_feature_splits/
+    Untracked:  output/proposal_logcosh_preview.png
+    Untracked:  output/proposal_plots/
+    Untracked:  output/proposal_quartic_preview.png
+    Untracked:  output/proposal_simulations/
+    Untracked:  output/proposal_title_preview.png
+    Untracked:  output/rank1_ica/
+    Untracked:  output/tangent_ica_summary.tsv
+    Untracked:  pancreas_CEL_seq2/
+
+Unstaged changes:
+    Modified:   .gitignore
+    Modified:   analysis/_site.yml
+    Modified:   analysis/eb_ica.Rmd
+    Modified:   analysis/ebproj.Rmd
+    Modified:   analysis/ebproj_rank_sensitivity.Rmd
+    Modified:   analysis/ebproj_real_data.Rmd
+    Modified:   analysis/flashier_whitened_and_tree_example.Rmd
+    Modified:   analysis/ica_vs_flash_r1_update_1.Rmd
+    Modified:   analysis/ica_vs_flashier_r1_rad.Rmd
+    Modified:   analysis/ica_with_noise.Rmd
+    Modified:   analysis/on_flashier_and_whitened_data.Rmd
+    Modified:   analysis/on_generalized_rademacher.Rmd
+    Modified:   analysis/shifted_rademacher_for_ebproj.Rmd
+    Modified:   code/README.md
+    Modified:   code/ebnm_normalized_rademacher.R
+    Modified:   code/projection_methods_temp.R
+    Modified:   code/utils.R
+
+</code></pre>
+<p>
+Note that any generated files, e.g. HTML, png, CSS, etc., are not
+included in this status report because it is ok for generated content to
+have uncommitted changes.
+</p>
+</div>
+</div>
+</div>
+</div>
+<hr>
+</div>
+<div id="versions" class="tab-pane fade">
+<p>
+These are the previous versions of the repository in which changes were
+made to the R Markdown
+(<code>analysis/real_data_pankreas_ica_ols.Rmd</code>) and HTML
+(<code>docs/real_data_pankreas_ica_ols.html</code>) files. If you’ve
+configured a remote Git repository (see <code>?wflow_git_remote</code>),
+click on the hyperlinks in the table below to view the files as they
+were in that past version.
+</p>
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+File
+</th>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+<th>
+Message
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+Rmd
+</td>
+<td>
+<a href="https://github.com/junmingguan/misc/blob/dbbf16f35be57fe34b4a7adbc973f251dd3bb6cb/analysis/real_data_pankreas_ica_ols.Rmd" target="_blank">dbbf16f</a>
+</td>
+<td>
+junmingguan
+</td>
+<td>
+2026-12-11
+</td>
+<td>
+wflow_publish("analysis/real_data_pankreas_ica_ols.Rmd")
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<hr>
+</div>
+</div>
+</div>
+<p>For this analysis, we first run 1000 rank-1 fastICA to obtain a
+collections of rank-1 fits. We then regress them out and refit rank-1
+fastICA on the residual matrix. The goal is to see whether we can
+identify more clusters that are not captured by running fastICA on the
+original whitend data. We also try the Pearson contrast on the residual
+matrix to see that if we find the larger single clusters.</p>
+<div id="pancreas-expression" class="section level2">
+<h2>Pancreas expression</h2>
+<p>We retain genes expressed in at least 10 CEL-seq2 cells, normalize
+the counts by cell size, apply <code>log1p</code>, and center each gene
+across cells.</p>
+<pre class="r"><code>pancreas &lt;- readRDS(file.path(root, &quot;pancreas_CEL_seq2&quot;, &quot;pancreas_CEL_seq2.rds&quot;))
+sample_info &lt;- pancreas$metadata
+raw &lt;- new.env()
+load(file.path(root, &quot;data&quot;, &quot;pancreas.RData&quot;), envir = raw)
+counts &lt;- raw$counts[raw$sample_info$tech == &quot;celseq2&quot;, , drop = FALSE]
+stopifnot(identical(rownames(counts), sample_info$cell_id),
+          identical(rownames(pancreas$pcs), sample_info$cell_id))
+counts &lt;- counts[, colSums(counts &gt; 0) &gt;= 10, drop = FALSE]
+size &lt;- rowSums(counts)
+stopifnot(all(size &gt; 0))
+Y &lt;- log1p(Diagonal(x = mean(size) / size) %*% counts)
+rownames(Y) &lt;- sample_info$cell_id
+gene_means &lt;- colMeans(Y)
+rm(raw, counts)</code></pre>
+<p>The transformed matrix contains <strong>2285 cells</strong> and
+<strong>14528 genes</strong>.</p>
+</div>
+<div id="rank-1-fastica" class="section level2">
+<h2>Rank-1 FastICA</h2>
+<p>On each of the 25- and 30-PC whitened expression matrices, we run
+rank-1 FastICA from 1,000 random starts per contrast. We use cubic,
+signed quadratic, and log-Phi with <span
+class="math inline">\(\alpha=1\)</span> and <span
+class="math inline">\(\alpha=3\)</span>. We cluster the loadings keep
+one representative per cluster to plot.</p>
+<pre class="r"><code>pc_counts &lt;- c(25L, 30L)
+n_starts &lt;- 1000L
+cluster_cutoff &lt;- 0.9
+titles &lt;- c(cubic = &quot;Cubic&quot;, signed_quadratic = &quot;Signed quadratic&quot;,
+            logphi = &quot;Log-Phi (alpha = 1)&quot;, logphi3 = &quot;Log-Phi (alpha = 3)&quot;)
+contrasts &lt;- list(cubic = contrast_cubic(), signed_quadratic = contrast_signed_square(),
+                  logphi = contrast_log_phi(alpha = 1), logphi3 = contrast_log_phi(alpha = 3))
+
+whiten_pcs &lt;- function(Y, n_pcs, center) {
+  sv &lt;- irlba::irlba(Y, nv = n_pcs, center = center, tol = 1e-9)
+  scores &lt;- sqrt(nrow(Y)) * sv$u
+  stopifnot(max(abs(colMeans(scores))) &lt; 1e-8,
+            max(abs(crossprod(scores) / nrow(Y) - diag(n_pcs))) &lt; 1e-8)
+  scores
+}
+
+cluster_rank1_fit &lt;- function(fit) {
+  stopifnot(ncol(fit$loadings) == n_starts, all(is.finite(fit$loadings)))
+  clusters &lt;- cluster_projections(fit$loadings, cutoff = cluster_cutoff)
+  stopifnot(sum(clusters$cluster_sizes) == n_starts)
+  rownames(clusters$pruned_matrix) &lt;- sample_info$cell_id
+  clusters
+}
+
+fit_rank1_clusters &lt;- function(scores, contrast, seed) {
+  set.seed(seed)
+  fit &lt;- fastica_rank1(t(scores), contrast, n_starts = n_starts)
+  cluster_rank1_fit(fit)
+}
+
+set.seed(1L)
+pcs &lt;- whiten_pcs(Y, max(pc_counts), gene_means)
+# Orient the first 25 PCs as in the pancreas ICA report.
+alignment &lt;- diag(crossprod(pancreas$pcs, pcs[, 1:25])) / nrow(Y)
+stopifnot(all(abs(alignment) &gt; 1 - 1e-8))
+pcs[, 1:25] &lt;- sweep(pcs[, 1:25], 2L, sign(alignment), &quot;*&quot;)
+rm(pancreas)
+
+initial_clusters &lt;- list()
+for (k in pc_counts) {
+  scores &lt;- pcs[, seq_len(k), drop = FALSE]
+  initial_clusters[[as.character(k)]] &lt;- lapply(contrasts, function(contrast) {
+    fit_rank1_clusters(scores, contrast, seed = 2L)
+  })
+}</code></pre>
+</div>
+<div id="initial-ica-loadings" class="section level2 tabset">
+<h2 class="tabset">Initial ICA loadings</h2>
+<p>Panels show cluster representatives. The label <span
+class="math inline">\(n\)</span> gives the number of sols in that
+cluster.</p>
+<div id="initial-ica-25" class="section level3 tabset">
+<h3 class="tabset">25 initial PCs</h3>
+<div id="initial-ica-25-cubic" class="section level4 tabset">
+<h4 class="tabset">Cubic</h4>
+<div id="initial-ica-25-cubic-celltype" class="section level5">
+<h5>Cell type</h5>
+<p><img src="figure/real_data_pankreas_ica_ols.Rmd/initial-rank1-loading-plots-1.png" alt="" width="100%" loading="lazy" style="display: block; margin: auto;" /></p>
+</div>
+<div id="initial-ica-25-cubic-donor" class="section level5">
+<h5>Donor</h5>
+<p><img src="figure/real_data_pankreas_ica_ols.Rmd/initial-rank1-loading-plots-2.png" alt="" width="100%" loading="lazy" style="display: block; margin: auto;" /></p>
+</div>
+</div>
+<div id="initial-ica-25-signed_quadratic" class="section level4 tabset">
+<h4 class="tabset">Signed quadratic</h4>
+<div id="initial-ica-25-signed_quadratic-celltype"
+class="section level5">
+<h5>Cell type</h5>
+<p><img src="figure/real_data_pankreas_ica_ols.Rmd/initial-rank1-loading-plots-3.png" alt="" width="100%" loading="lazy" style="display: block; margin: auto;" /></p>
+</div>
+<div id="initial-ica-25-signed_quadratic-donor" class="section level5">
+<h5>Donor</h5>
+<p><img src="figure/real_data_pankreas_ica_ols.Rmd/initial-rank1-loading-plots-4.png" alt="" width="100%" loading="lazy" style="display: block; margin: auto;" /></p>
+</div>
+</div>
+<div id="initial-ica-25-logphi" class="section level4 tabset">
+<h4 class="tabset">Log-Phi (alpha = 1)</h4>
+<div id="initial-ica-25-logphi-celltype" class="section level5">
+<h5>Cell type</h5>
+<p><img src="figure/real_data_pankreas_ica_ols.Rmd/initial-rank1-loading-plots-5.png" alt="" width="100%" loading="lazy" style="display: block; margin: auto;" /></p>
+</div>
+<div id="initial-ica-25-logphi-donor" class="section level5">
+<h5>Donor</h5>
+<p><img src="figure/real_data_pankreas_ica_ols.Rmd/initial-rank1-loading-plots-6.png" alt="" width="100%" loading="lazy" style="display: block; margin: auto;" /></p>
+</div>
+</div>
+<div id="initial-ica-25-logphi3" class="section level4 tabset">
+<h4 class="tabset">Log-Phi (alpha = 3)</h4>
+<div id="initial-ica-25-logphi3-celltype" class="section level5">
+<h5>Cell type</h5>
+<p><img src="figure/real_data_pankreas_ica_ols.Rmd/initial-rank1-loading-plots-7.png" alt="" width="100%" loading="lazy" style="display: block; margin: auto;" /></p>
+</div>
+<div id="initial-ica-25-logphi3-donor" class="section level5">
+<h5>Donor</h5>
+<p><img src="figure/real_data_pankreas_ica_ols.Rmd/initial-rank1-loading-plots-8.png" alt="" width="100%" loading="lazy" style="display: block; margin: auto;" /></p>
+</div>
+</div>
+</div>
+<div id="initial-ica-30" class="section level3 tabset">
+<h3 class="tabset">30 initial PCs</h3>
+<div id="initial-ica-30-cubic" class="section level4 tabset">
+<h4 class="tabset">Cubic</h4>
+<div id="initial-ica-30-cubic-celltype" class="section level5">
+<h5>Cell type</h5>
+<p><img src="figure/real_data_pankreas_ica_ols.Rmd/initial-rank1-loading-plots-9.png" alt="" width="100%" loading="lazy" style="display: block; margin: auto;" /></p>
+</div>
+<div id="initial-ica-30-cubic-donor" class="section level5">
+<h5>Donor</h5>
+<p><img src="figure/real_data_pankreas_ica_ols.Rmd/initial-rank1-loading-plots-10.png" alt="" width="100%" loading="lazy" style="display: block; margin: auto;" /></p>
+</div>
+</div>
+<div id="initial-ica-30-signed_quadratic" class="section level4 tabset">
+<h4 class="tabset">Signed quadratic</h4>
+<div id="initial-ica-30-signed_quadratic-celltype"
+class="section level5">
+<h5>Cell type</h5>
+<p><img src="figure/real_data_pankreas_ica_ols.Rmd/initial-rank1-loading-plots-11.png" alt="" width="100%" loading="lazy" style="display: block; margin: auto;" /></p>
+</div>
+<div id="initial-ica-30-signed_quadratic-donor" class="section level5">
+<h5>Donor</h5>
+<p><img src="figure/real_data_pankreas_ica_ols.Rmd/initial-rank1-loading-plots-12.png" alt="" width="100%" loading="lazy" style="display: block; margin: auto;" /></p>
+</div>
+</div>
+<div id="initial-ica-30-logphi" class="section level4 tabset">
+<h4 class="tabset">Log-Phi (alpha = 1)</h4>
+<div id="initial-ica-30-logphi-celltype" class="section level5">
+<h5>Cell type</h5>
+<p><img src="figure/real_data_pankreas_ica_ols.Rmd/initial-rank1-loading-plots-13.png" alt="" width="100%" loading="lazy" style="display: block; margin: auto;" /></p>
+</div>
+<div id="initial-ica-30-logphi-donor" class="section level5">
+<h5>Donor</h5>
+<p><img src="figure/real_data_pankreas_ica_ols.Rmd/initial-rank1-loading-plots-14.png" alt="" width="100%" loading="lazy" style="display: block; margin: auto;" /></p>
+</div>
+</div>
+<div id="initial-ica-30-logphi3" class="section level4 tabset">
+<h4 class="tabset">Log-Phi (alpha = 3)</h4>
+<div id="initial-ica-30-logphi3-celltype" class="section level5">
+<h5>Cell type</h5>
+<p><img src="figure/real_data_pankreas_ica_ols.Rmd/initial-rank1-loading-plots-15.png" alt="" width="100%" loading="lazy" style="display: block; margin: auto;" /></p>
+</div>
+<div id="initial-ica-30-logphi3-donor" class="section level5">
+<h5>Donor</h5>
+<p><img src="figure/real_data_pankreas_ica_ols.Rmd/initial-rank1-loading-plots-16.png" alt="" width="100%" loading="lazy" style="display: block; margin: auto;" /></p>
+</div>
+</div>
+</div>
+</div>
+<div id="residual-ica-after-ols" class="section level2">
+<h2>Residual ICA after OLS</h2>
+<p>For each contrast, we put the initial cluster representatives into
+the columns of <span class="math inline">\(L\)</span> and regress the
+centered expression matrix <span class="math inline">\(Y_c\)</span> onto
+<span class="math inline">\(L\)</span>. The fitted values are the
+projection onto the column space of <span
+class="math inline">\(L\)</span>. We use the SVD of <span
+class="math inline">\(L\)</span> to obtain an orthonormal basis <span
+class="math inline">\(U\)</span> for that space and compute the OLS
+residual <span class="math inline">\(R=Y_c-UU^\top Y_c\)</span>.</p>
+<p>For each OLS residual matrix, we whiten to 10 or 15 PCs. We then run
+rank-1 FastICA from 1,000 fresh random starts using the corresponding
+contrast and cluster the loadings.</p>
+<pre class="r"><code>residual_pc_counts &lt;- c(10L, 15L)
+Y_centered &lt;- scale(as.matrix(Y), center = gene_means, scale = FALSE)
+expression_ss &lt;- sum(Y_centered^2)
+rm(Y)
+
+residual_clusters &lt;- setNames(vector(&quot;list&quot;, length(residual_pc_counts)), residual_pc_counts)
+residual_scores &lt;- residual_clusters
+cluster_counts &lt;- list()
+for (key in names(initial_clusters)) {
+  for (contrast in names(contrasts)) {
+    initial &lt;- initial_clusters[[key]][[contrast]]
+    L &lt;- initial$pruned_matrix
+    sv &lt;- svd(L, nv = 0L)
+    keep &lt;- sv$d &gt; max(dim(L)) * sv$d[1L] * .Machine$double.eps
+    U &lt;- sv$u[, keep, drop = FALSE]
+    projected &lt;- crossprod(U, Y_centered)
+    residual &lt;- Y_centered - U %*% projected
+    stopifnot(max(abs(crossprod(U, residual))) &lt; 1e-8)
+
+    residual_means &lt;- colMeans(residual)
+    for (n_pcs in residual_pc_counts) {
+      set.seed(3L)
+      scores &lt;- whiten_pcs(residual, n_pcs, residual_means)
+      residual_scores[[as.character(n_pcs)]][[key]][[contrast]] &lt;- scores
+      residual_clusters[[as.character(n_pcs)]][[key]][[contrast]] &lt;-
+        fit_rank1_clusters(scores, contrasts[[contrast]], seed = 4L)
+    }
+    residual_counts &lt;- vapply(residual_clusters, function(fits) {
+      length(fits[[key]][[contrast]]$cluster_sizes)
+    }, integer(1L))
+
+    cluster_counts[[paste(key, contrast)]] &lt;- data.frame(
+      `Initial PCs` = as.integer(key),
+      Contrast = titles[[contrast]],
+      `Initial clusters` = ncol(L),
+      `Rank of L` = ncol(U),
+      `Residual variance (%)` = 100 * (1 - sum(projected^2) / expression_ss),
+      setNames(as.list(residual_counts), paste0(&quot;Residual clusters (&quot;, names(residual_counts), &quot; PCs)&quot;)),
+      check.names = FALSE
+    )
+  }
+}
+rm(residual, Y_centered)</code></pre>
+<div id="pearson-contrast-on-the-same-residuals" class="section level3">
+<h3>Pearson contrast on the same residuals</h3>
+<p>For each whitened residual matrix, we also run 1,000 starts with the
+Pearson contrast, using projected-gradient minimization.</p>
+<pre class="r"><code>pearson_contrast &lt;- skewba.alpha::contrast_pearson()
+n_workers &lt;- if (.Platform$OS.type == &quot;windows&quot;) 1L else 4L
+
+pearson_clusters &lt;- lapply(residual_scores, function(pc_sets) {
+  lapply(pc_sets, function(contrast_sets) {
+    parallel::mclapply(contrast_sets, function(scores) {
+      set.seed(4L)
+      fit &lt;- skewba.alpha::fastica_rank1_pearson(
+        t(scores), n_starts = n_starts,
+        optimizer = &quot;projected_gradient&quot;, direction = &quot;minimize&quot;
+      )
+      stopifnot(all(is.finite(fit$objective)))
+      cluster_rank1_fit(fit)
+    }, mc.cores = n_workers)
+  })
+})</code></pre>
+<table>
+<colgroup>
+<col width="6%" />
+<col width="10%" />
+<col width="9%" />
+<col width="5%" />
+<col width="11%" />
+<col width="14%" />
+<col width="14%" />
+<col width="13%" />
+<col width="13%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th align="right">Initial PCs</th>
+<th align="left">Contrast</th>
+<th align="right">Initial clusters</th>
+<th align="right">Rank of L</th>
+<th align="right">Residual variance (%)</th>
+<th align="right">Residual clusters (10 PCs)</th>
+<th align="right">Residual clusters (15 PCs)</th>
+<th align="right">Pearson clusters (10 PCs)</th>
+<th align="right">Pearson clusters (15 PCs)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td align="right">25</td>
+<td align="left">Cubic</td>
+<td align="right">11</td>
+<td align="right">11</td>
+<td align="right">86.63</td>
+<td align="right">4</td>
+<td align="right">8</td>
+<td align="right">10</td>
+<td align="right">13</td>
+</tr>
+<tr class="even">
+<td align="right">25</td>
+<td align="left">Signed quadratic</td>
+<td align="right">20</td>
+<td align="right">20</td>
+<td align="right">76.37</td>
+<td align="right">3</td>
+<td align="right">2</td>
+<td align="right">21</td>
+<td align="right">67</td>
+</tr>
+<tr class="odd">
+<td align="right">25</td>
+<td align="left">Log-Phi (alpha = 1)</td>
+<td align="right">12</td>
+<td align="right">12</td>
+<td align="right">83.10</td>
+<td align="right">5</td>
+<td align="right">6</td>
+<td align="right">6</td>
+<td align="right">8</td>
+</tr>
+<tr class="even">
+<td align="right">25</td>
+<td align="left">Log-Phi (alpha = 3)</td>
+<td align="right">14</td>
+<td align="right">14</td>
+<td align="right">78.74</td>
+<td align="right">2</td>
+<td align="right">4</td>
+<td align="right">2</td>
+<td align="right">2</td>
+</tr>
+<tr class="odd">
+<td align="right">30</td>
+<td align="left">Cubic</td>
+<td align="right">10</td>
+<td align="right">10</td>
+<td align="right">88.41</td>
+<td align="right">5</td>
+<td align="right">6</td>
+<td align="right">10</td>
+<td align="right">12</td>
+</tr>
+<tr class="even">
+<td align="right">30</td>
+<td align="left">Signed quadratic</td>
+<td align="right">16</td>
+<td align="right">16</td>
+<td align="right">77.93</td>
+<td align="right">12</td>
+<td align="right">4</td>
+<td align="right">2</td>
+<td align="right">3</td>
+</tr>
+<tr class="odd">
+<td align="right">30</td>
+<td align="left">Log-Phi (alpha = 1)</td>
+<td align="right">10</td>
+<td align="right">10</td>
+<td align="right">83.83</td>
+<td align="right">4</td>
+<td align="right">5</td>
+<td align="right">5</td>
+<td align="right">9</td>
+</tr>
+<tr class="even">
+<td align="right">30</td>
+<td align="left">Log-Phi (alpha = 3)</td>
+<td align="right">12</td>
+<td align="right">12</td>
+<td align="right">81.85</td>
+<td align="right">6</td>
+<td align="right">5</td>
+<td align="right">8</td>
+<td align="right">9</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div id="residual-ica-loadings" class="section level2 tabset">
+<h2 class="tabset">Plot loadings</h2>
+<div id="residual-ica-25" class="section level3 tabset">
+<h3 class="tabset">25 initial PCs</h3>
+<div id="residual-ica-25-cubic" class="section level4 tabset">
+<h4 class="tabset">Cubic</h4>
+<div id="residual-ica-25-cubic-celltype" class="section level5">
+<h5>Cell type</h5>
+<div id="residual-ica-25-cubic-celltype-10-pcs" class="section level6">
+<h6>10 residual PCs</h6>
+<p><img src="figure/real_data_pankreas_ica_ols.Rmd/ols-residual-loading-plots-1.png" alt="" width="100%" loading="lazy" style="display: block; margin: auto;" /></p>
+</div>
+<div id="residual-ica-25-cubic-celltype-15-pcs" class="section level6">
+<h6>15 residual PCs</h6>
+<p><img src="figure/real_data_pankreas_ica_ols.Rmd/ols-residual-loading-plots-2.png" alt="" width="100%" loading="lazy" style="display: block; margin: auto;" /></p>
+</div>
+</div>
+<div id="residual-ica-25-cubic-donor" class="section level5">
+<h5>Donor</h5>
+<div id="residual-ica-25-cubic-donor-10-pcs" class="section level6">
+<h6>10 residual PCs</h6>
+<p><img src="figure/real_data_pankreas_ica_ols.Rmd/ols-residual-loading-plots-3.png" alt="" width="100%" loading="lazy" style="display: block; margin: auto;" /></p>
+</div>
+<div id="residual-ica-25-cubic-donor-15-pcs" class="section level6">
+<h6>15 residual PCs</h6>
+<p><img src="figure/real_data_pankreas_ica_ols.Rmd/ols-residual-loading-plots-4.png" alt="" width="100%" loading="lazy" style="display: block; margin: auto;" /></p>
+</div>
+</div>
+<div id="residual-ica-25-cubic-pearson-celltype" class="section level5">
+<h5>Pearson by cell type</h5>
+<div id="residual-ica-25-cubic-pearson-celltype-10-pcs"
+class="section level6">
+<h6>10 residual PCs</h6>
+<p><img src="figure/real_data_pankreas_ica_ols.Rmd/ols-residual-loading-plots-5.png" alt="" width="100%" loading="lazy" style="display: block; margin: auto;" /></p>
+</div>
+<div id="residual-ica-25-cubic-pearson-celltype-15-pcs"
+class="section level6">
+<h6>15 residual PCs</h6>
+<p><img src="figure/real_data_pankreas_ica_ols.Rmd/ols-residual-loading-plots-6.png" alt="" width="100%" loading="lazy" style="display: block; margin: auto;" /></p>
+</div>
+</div>
+<div id="residual-ica-25-cubic-pearson-donor" class="section level5">
+<h5>Pearson by donor</h5>
+<div id="residual-ica-25-cubic-pearson-donor-10-pcs"
+class="section level6">
+<h6>10 residual PCs</h6>
+<p><img src="figure/real_data_pankreas_ica_ols.Rmd/ols-residual-loading-plots-7.png" alt="" width="100%" loading="lazy" style="display: block; margin: auto;" /></p>
+</div>
+<div id="residual-ica-25-cubic-pearson-donor-15-pcs"
+class="section level6">
+<h6>15 residual PCs</h6>
+<p><img src="figure/real_data_pankreas_ica_ols.Rmd/ols-residual-loading-plots-8.png" alt="" width="100%" loading="lazy" style="display: block; margin: auto;" /></p>
+</div>
+</div>
+</div>
+<div id="residual-ica-25-signed_quadratic"
+class="section level4 tabset">
+<h4 class="tabset">Signed quadratic</h4>
+<div id="residual-ica-25-signed_quadratic-celltype"
+class="section level5">
+<h5>Cell type</h5>
+<div id="residual-ica-25-signed_quadratic-celltype-10-pcs"
+class="section level6">
+<h6>10 residual PCs</h6>
+<p><img src="figure/real_data_pankreas_ica_ols.Rmd/ols-residual-loading-plots-9.png" alt="" width="100%" loading="lazy" style="display: block; margin: auto;" /></p>
+</div>
+<div id="residual-ica-25-signed_quadratic-celltype-15-pcs"
+class="section level6">
+<h6>15 residual PCs</h6>
+<p><img src="figure/real_data_pankreas_ica_ols.Rmd/ols-residual-loading-plots-10.png" alt="" width="100%" loading="lazy" style="display: block; margin: auto;" /></p>
+</div>
+</div>
+<div id="residual-ica-25-signed_quadratic-donor" class="section level5">
+<h5>Donor</h5>
+<div id="residual-ica-25-signed_quadratic-donor-10-pcs"
+class="section level6">
+<h6>10 residual PCs</h6>
+<p><img src="figure/real_data_pankreas_ica_ols.Rmd/ols-residual-loading-plots-11.png" alt="" width="100%" loading="lazy" style="display: block; margin: auto;" /></p>
+</div>
+<div id="residual-ica-25-signed_quadratic-donor-15-pcs"
+class="section level6">
+<h6>15 residual PCs</h6>
+<p><img src="figure/real_data_pankreas_ica_ols.Rmd/ols-residual-loading-plots-12.png" alt="" width="100%" loading="lazy" style="display: block; margin: auto;" /></p>
+</div>
+</div>
+<div id="residual-ica-25-signed_quadratic-pearson-celltype"
+class="section level5">
+<h5>Pearson by cell type</h5>
+<div id="residual-ica-25-signed_quadratic-pearson-celltype-10-pcs"
+class="section level6">
+<h6>10 residual PCs</h6>
+<p><img src="figure/real_data_pankreas_ica_ols.Rmd/ols-residual-loading-plots-13.png" alt="" width="100%" loading="lazy" style="display: block; margin: auto;" /></p>
+</div>
+<div id="residual-ica-25-signed_quadratic-pearson-celltype-15-pcs"
+class="section level6">
+<h6>15 residual PCs</h6>
+<p><img src="figure/real_data_pankreas_ica_ols.Rmd/ols-residual-loading-plots-14.png" alt="" width="100%" loading="lazy" style="display: block; margin: auto;" /><img src="figure/real_data_pankreas_ica_ols.Rmd/ols-residual-loading-plots-15.png" alt="" width="100%" loading="lazy" style="display: block; margin: auto;" /><img src="figure/real_data_pankreas_ica_ols.Rmd/ols-residual-loading-plots-16.png" alt="" width="100%" loading="lazy" style="display: block; margin: auto;" /></p>
+</div>
+</div>
+<div id="residual-ica-25-signed_quadratic-pearson-donor"
+class="section level5">
+<h5>Pearson by donor</h5>
+<div id="residual-ica-25-signed_quadratic-pearson-donor-10-pcs"
+class="section level6">
+<h6>10 residual PCs</h6>
+<p><img src="figure/real_data_pankreas_ica_ols.Rmd/ols-residual-loading-plots-17.png" alt="" width="100%" loading="lazy" style="display: block; margin: auto;" /></p>
+</div>
+<div id="residual-ica-25-signed_quadratic-pearson-donor-15-pcs"
+class="section level6">
+<h6>15 residual PCs</h6>
+<p><img src="figure/real_data_pankreas_ica_ols.Rmd/ols-residual-loading-plots-18.png" alt="" width="100%" loading="lazy" style="display: block; margin: auto;" /><img src="figure/real_data_pankreas_ica_ols.Rmd/ols-residual-loading-plots-19.png" alt="" width="100%" loading="lazy" style="display: block; margin: auto;" /><img src="figure/real_data_pankreas_ica_ols.Rmd/ols-residual-loading-plots-20.png" alt="" width="100%" loading="lazy" style="display: block; margin: auto;" /></p>
+</div>
+</div>
+</div>
+<div id="residual-ica-25-logphi" class="section level4 tabset">
+<h4 class="tabset">Log-Phi (alpha = 1)</h4>
+<div id="residual-ica-25-logphi-celltype" class="section level5">
+<h5>Cell type</h5>
+<div id="residual-ica-25-logphi-celltype-10-pcs" class="section level6">
+<h6>10 residual PCs</h6>
+<p><img src="figure/real_data_pankreas_ica_ols.Rmd/ols-residual-loading-plots-21.png" alt="" width="100%" loading="lazy" style="display: block; margin: auto;" /></p>
+</div>
+<div id="residual-ica-25-logphi-celltype-15-pcs" class="section level6">
+<h6>15 residual PCs</h6>
+<p><img src="figure/real_data_pankreas_ica_ols.Rmd/ols-residual-loading-plots-22.png" alt="" width="100%" loading="lazy" style="display: block; margin: auto;" /></p>
+</div>
+</div>
+<div id="residual-ica-25-logphi-donor" class="section level5">
+<h5>Donor</h5>
+<div id="residual-ica-25-logphi-donor-10-pcs" class="section level6">
+<h6>10 residual PCs</h6>
+<p><img src="figure/real_data_pankreas_ica_ols.Rmd/ols-residual-loading-plots-23.png" alt="" width="100%" loading="lazy" style="display: block; margin: auto;" /></p>
+</div>
+<div id="residual-ica-25-logphi-donor-15-pcs" class="section level6">
+<h6>15 residual PCs</h6>
+<p><img src="figure/real_data_pankreas_ica_ols.Rmd/ols-residual-loading-plots-24.png" alt="" width="100%" loading="lazy" style="display: block; margin: auto;" /></p>
+</div>
+</div>
+<div id="residual-ica-25-logphi-pearson-celltype"
+class="section level5">
+<h5>Pearson by cell type</h5>
+<div id="residual-ica-25-logphi-pearson-celltype-10-pcs"
+class="section level6">
+<h6>10 residual PCs</h6>
+<p><img src="figure/real_data_pankreas_ica_ols.Rmd/ols-residual-loading-plots-25.png" alt="" width="100%" loading="lazy" style="display: block; margin: auto;" /></p>
+</div>
+<div id="residual-ica-25-logphi-pearson-celltype-15-pcs"
+class="section level6">
+<h6>15 residual PCs</h6>
+<p><img src="figure/real_data_pankreas_ica_ols.Rmd/ols-residual-loading-plots-26.png" alt="" width="100%" loading="lazy" style="display: block; margin: auto;" /></p>
+</div>
+</div>
+<div id="residual-ica-25-logphi-pearson-donor" class="section level5">
+<h5>Pearson by donor</h5>
+<div id="residual-ica-25-logphi-pearson-donor-10-pcs"
+class="section level6">
+<h6>10 residual PCs</h6>
+<p><img src="figure/real_data_pankreas_ica_ols.Rmd/ols-residual-loading-plots-27.png" alt="" width="100%" loading="lazy" style="display: block; margin: auto;" /></p>
+</div>
+<div id="residual-ica-25-logphi-pearson-donor-15-pcs"
+class="section level6">
+<h6>15 residual PCs</h6>
+<p><img src="figure/real_data_pankreas_ica_ols.Rmd/ols-residual-loading-plots-28.png" alt="" width="100%" loading="lazy" style="display: block; margin: auto;" /></p>
+</div>
+</div>
+</div>
+<div id="residual-ica-25-logphi3" class="section level4 tabset">
+<h4 class="tabset">Log-Phi (alpha = 3)</h4>
+<div id="residual-ica-25-logphi3-celltype" class="section level5">
+<h5>Cell type</h5>
+<div id="residual-ica-25-logphi3-celltype-10-pcs"
+class="section level6">
+<h6>10 residual PCs</h6>
+<p><img src="figure/real_data_pankreas_ica_ols.Rmd/ols-residual-loading-plots-29.png" alt="" width="100%" loading="lazy" style="display: block; margin: auto;" /></p>
+</div>
+<div id="residual-ica-25-logphi3-celltype-15-pcs"
+class="section level6">
+<h6>15 residual PCs</h6>
+<p><img src="figure/real_data_pankreas_ica_ols.Rmd/ols-residual-loading-plots-30.png" alt="" width="100%" loading="lazy" style="display: block; margin: auto;" /></p>
+</div>
+</div>
+<div id="residual-ica-25-logphi3-donor" class="section level5">
+<h5>Donor</h5>
+<div id="residual-ica-25-logphi3-donor-10-pcs" class="section level6">
+<h6>10 residual PCs</h6>
+<p><img src="figure/real_data_pankreas_ica_ols.Rmd/ols-residual-loading-plots-31.png" alt="" width="100%" loading="lazy" style="display: block; margin: auto;" /></p>
+</div>
+<div id="residual-ica-25-logphi3-donor-15-pcs" class="section level6">
+<h6>15 residual PCs</h6>
+<p><img src="figure/real_data_pankreas_ica_ols.Rmd/ols-residual-loading-plots-32.png" alt="" width="100%" loading="lazy" style="display: block; margin: auto;" /></p>
+</div>
+</div>
+<div id="residual-ica-25-logphi3-pearson-celltype"
+class="section level5">
+<h5>Pearson by cell type</h5>
+<div id="residual-ica-25-logphi3-pearson-celltype-10-pcs"
+class="section level6">
+<h6>10 residual PCs</h6>
+<p><img src="figure/real_data_pankreas_ica_ols.Rmd/ols-residual-loading-plots-33.png" alt="" width="100%" loading="lazy" style="display: block; margin: auto;" /></p>
+</div>
+<div id="residual-ica-25-logphi3-pearson-celltype-15-pcs"
+class="section level6">
+<h6>15 residual PCs</h6>
+<p><img src="figure/real_data_pankreas_ica_ols.Rmd/ols-residual-loading-plots-34.png" alt="" width="100%" loading="lazy" style="display: block; margin: auto;" /></p>
+</div>
+</div>
+<div id="residual-ica-25-logphi3-pearson-donor" class="section level5">
+<h5>Pearson by donor</h5>
+<div id="residual-ica-25-logphi3-pearson-donor-10-pcs"
+class="section level6">
+<h6>10 residual PCs</h6>
+<p><img src="figure/real_data_pankreas_ica_ols.Rmd/ols-residual-loading-plots-35.png" alt="" width="100%" loading="lazy" style="display: block; margin: auto;" /></p>
+</div>
+<div id="residual-ica-25-logphi3-pearson-donor-15-pcs"
+class="section level6">
+<h6>15 residual PCs</h6>
+<p><img src="figure/real_data_pankreas_ica_ols.Rmd/ols-residual-loading-plots-36.png" alt="" width="100%" loading="lazy" style="display: block; margin: auto;" /></p>
+</div>
+</div>
+</div>
+</div>
+<div id="residual-ica-30" class="section level3 tabset">
+<h3 class="tabset">30 initial PCs</h3>
+<div id="residual-ica-30-cubic" class="section level4 tabset">
+<h4 class="tabset">Cubic</h4>
+<div id="residual-ica-30-cubic-celltype" class="section level5">
+<h5>Cell type</h5>
+<div id="residual-ica-30-cubic-celltype-10-pcs" class="section level6">
+<h6>10 residual PCs</h6>
+<p><img src="figure/real_data_pankreas_ica_ols.Rmd/ols-residual-loading-plots-37.png" alt="" width="100%" loading="lazy" style="display: block; margin: auto;" /></p>
+</div>
+<div id="residual-ica-30-cubic-celltype-15-pcs" class="section level6">
+<h6>15 residual PCs</h6>
+<p><img src="figure/real_data_pankreas_ica_ols.Rmd/ols-residual-loading-plots-38.png" alt="" width="100%" loading="lazy" style="display: block; margin: auto;" /></p>
+</div>
+</div>
+<div id="residual-ica-30-cubic-donor" class="section level5">
+<h5>Donor</h5>
+<div id="residual-ica-30-cubic-donor-10-pcs" class="section level6">
+<h6>10 residual PCs</h6>
+<p><img src="figure/real_data_pankreas_ica_ols.Rmd/ols-residual-loading-plots-39.png" alt="" width="100%" loading="lazy" style="display: block; margin: auto;" /></p>
+</div>
+<div id="residual-ica-30-cubic-donor-15-pcs" class="section level6">
+<h6>15 residual PCs</h6>
+<p><img src="figure/real_data_pankreas_ica_ols.Rmd/ols-residual-loading-plots-40.png" alt="" width="100%" loading="lazy" style="display: block; margin: auto;" /></p>
+</div>
+</div>
+<div id="residual-ica-30-cubic-pearson-celltype" class="section level5">
+<h5>Pearson by cell type</h5>
+<div id="residual-ica-30-cubic-pearson-celltype-10-pcs"
+class="section level6">
+<h6>10 residual PCs</h6>
+<p><img src="figure/real_data_pankreas_ica_ols.Rmd/ols-residual-loading-plots-41.png" alt="" width="100%" loading="lazy" style="display: block; margin: auto;" /></p>
+</div>
+<div id="residual-ica-30-cubic-pearson-celltype-15-pcs"
+class="section level6">
+<h6>15 residual PCs</h6>
+<p><img src="figure/real_data_pankreas_ica_ols.Rmd/ols-residual-loading-plots-42.png" alt="" width="100%" loading="lazy" style="display: block; margin: auto;" /></p>
+</div>
+</div>
+<div id="residual-ica-30-cubic-pearson-donor" class="section level5">
+<h5>Pearson by donor</h5>
+<div id="residual-ica-30-cubic-pearson-donor-10-pcs"
+class="section level6">
+<h6>10 residual PCs</h6>
+<p><img src="figure/real_data_pankreas_ica_ols.Rmd/ols-residual-loading-plots-43.png" alt="" width="100%" loading="lazy" style="display: block; margin: auto;" /></p>
+</div>
+<div id="residual-ica-30-cubic-pearson-donor-15-pcs"
+class="section level6">
+<h6>15 residual PCs</h6>
+<p><img src="figure/real_data_pankreas_ica_ols.Rmd/ols-residual-loading-plots-44.png" alt="" width="100%" loading="lazy" style="display: block; margin: auto;" /></p>
+</div>
+</div>
+</div>
+<div id="residual-ica-30-signed_quadratic"
+class="section level4 tabset">
+<h4 class="tabset">Signed quadratic</h4>
+<div id="residual-ica-30-signed_quadratic-celltype"
+class="section level5">
+<h5>Cell type</h5>
+<div id="residual-ica-30-signed_quadratic-celltype-10-pcs"
+class="section level6">
+<h6>10 residual PCs</h6>
+<p><img src="figure/real_data_pankreas_ica_ols.Rmd/ols-residual-loading-plots-45.png" alt="" width="100%" loading="lazy" style="display: block; margin: auto;" /></p>
+</div>
+<div id="residual-ica-30-signed_quadratic-celltype-15-pcs"
+class="section level6">
+<h6>15 residual PCs</h6>
+<p><img src="figure/real_data_pankreas_ica_ols.Rmd/ols-residual-loading-plots-46.png" alt="" width="100%" loading="lazy" style="display: block; margin: auto;" /></p>
+</div>
+</div>
+<div id="residual-ica-30-signed_quadratic-donor" class="section level5">
+<h5>Donor</h5>
+<div id="residual-ica-30-signed_quadratic-donor-10-pcs"
+class="section level6">
+<h6>10 residual PCs</h6>
+<p><img src="figure/real_data_pankreas_ica_ols.Rmd/ols-residual-loading-plots-47.png" alt="" width="100%" loading="lazy" style="display: block; margin: auto;" /></p>
+</div>
+<div id="residual-ica-30-signed_quadratic-donor-15-pcs"
+class="section level6">
+<h6>15 residual PCs</h6>
+<p><img src="figure/real_data_pankreas_ica_ols.Rmd/ols-residual-loading-plots-48.png" alt="" width="100%" loading="lazy" style="display: block; margin: auto;" /></p>
+</div>
+</div>
+<div id="residual-ica-30-signed_quadratic-pearson-celltype"
+class="section level5">
+<h5>Pearson by cell type</h5>
+<div id="residual-ica-30-signed_quadratic-pearson-celltype-10-pcs"
+class="section level6">
+<h6>10 residual PCs</h6>
+<p><img src="figure/real_data_pankreas_ica_ols.Rmd/ols-residual-loading-plots-49.png" alt="" width="100%" loading="lazy" style="display: block; margin: auto;" /></p>
+</div>
+<div id="residual-ica-30-signed_quadratic-pearson-celltype-15-pcs"
+class="section level6">
+<h6>15 residual PCs</h6>
+<p><img src="figure/real_data_pankreas_ica_ols.Rmd/ols-residual-loading-plots-50.png" alt="" width="100%" loading="lazy" style="display: block; margin: auto;" /></p>
+</div>
+</div>
+<div id="residual-ica-30-signed_quadratic-pearson-donor"
+class="section level5">
+<h5>Pearson by donor</h5>
+<div id="residual-ica-30-signed_quadratic-pearson-donor-10-pcs"
+class="section level6">
+<h6>10 residual PCs</h6>
+<p><img src="figure/real_data_pankreas_ica_ols.Rmd/ols-residual-loading-plots-51.png" alt="" width="100%" loading="lazy" style="display: block; margin: auto;" /></p>
+</div>
+<div id="residual-ica-30-signed_quadratic-pearson-donor-15-pcs"
+class="section level6">
+<h6>15 residual PCs</h6>
+<p><img src="figure/real_data_pankreas_ica_ols.Rmd/ols-residual-loading-plots-52.png" alt="" width="100%" loading="lazy" style="display: block; margin: auto;" /></p>
+</div>
+</div>
+</div>
+<div id="residual-ica-30-logphi" class="section level4 tabset">
+<h4 class="tabset">Log-Phi (alpha = 1)</h4>
+<div id="residual-ica-30-logphi-celltype" class="section level5">
+<h5>Cell type</h5>
+<div id="residual-ica-30-logphi-celltype-10-pcs" class="section level6">
+<h6>10 residual PCs</h6>
+<p><img src="figure/real_data_pankreas_ica_ols.Rmd/ols-residual-loading-plots-53.png" alt="" width="100%" loading="lazy" style="display: block; margin: auto;" /></p>
+</div>
+<div id="residual-ica-30-logphi-celltype-15-pcs" class="section level6">
+<h6>15 residual PCs</h6>
+<p><img src="figure/real_data_pankreas_ica_ols.Rmd/ols-residual-loading-plots-54.png" alt="" width="100%" loading="lazy" style="display: block; margin: auto;" /></p>
+</div>
+</div>
+<div id="residual-ica-30-logphi-donor" class="section level5">
+<h5>Donor</h5>
+<div id="residual-ica-30-logphi-donor-10-pcs" class="section level6">
+<h6>10 residual PCs</h6>
+<p><img src="figure/real_data_pankreas_ica_ols.Rmd/ols-residual-loading-plots-55.png" alt="" width="100%" loading="lazy" style="display: block; margin: auto;" /></p>
+</div>
+<div id="residual-ica-30-logphi-donor-15-pcs" class="section level6">
+<h6>15 residual PCs</h6>
+<p><img src="figure/real_data_pankreas_ica_ols.Rmd/ols-residual-loading-plots-56.png" alt="" width="100%" loading="lazy" style="display: block; margin: auto;" /></p>
+</div>
+</div>
+<div id="residual-ica-30-logphi-pearson-celltype"
+class="section level5">
+<h5>Pearson by cell type</h5>
+<div id="residual-ica-30-logphi-pearson-celltype-10-pcs"
+class="section level6">
+<h6>10 residual PCs</h6>
+<p><img src="figure/real_data_pankreas_ica_ols.Rmd/ols-residual-loading-plots-57.png" alt="" width="100%" loading="lazy" style="display: block; margin: auto;" /></p>
+</div>
+<div id="residual-ica-30-logphi-pearson-celltype-15-pcs"
+class="section level6">
+<h6>15 residual PCs</h6>
+<p><img src="figure/real_data_pankreas_ica_ols.Rmd/ols-residual-loading-plots-58.png" alt="" width="100%" loading="lazy" style="display: block; margin: auto;" /></p>
+</div>
+</div>
+<div id="residual-ica-30-logphi-pearson-donor" class="section level5">
+<h5>Pearson by donor</h5>
+<div id="residual-ica-30-logphi-pearson-donor-10-pcs"
+class="section level6">
+<h6>10 residual PCs</h6>
+<p><img src="figure/real_data_pankreas_ica_ols.Rmd/ols-residual-loading-plots-59.png" alt="" width="100%" loading="lazy" style="display: block; margin: auto;" /></p>
+</div>
+<div id="residual-ica-30-logphi-pearson-donor-15-pcs"
+class="section level6">
+<h6>15 residual PCs</h6>
+<p><img src="figure/real_data_pankreas_ica_ols.Rmd/ols-residual-loading-plots-60.png" alt="" width="100%" loading="lazy" style="display: block; margin: auto;" /></p>
+</div>
+</div>
+</div>
+<div id="residual-ica-30-logphi3" class="section level4 tabset">
+<h4 class="tabset">Log-Phi (alpha = 3)</h4>
+<div id="residual-ica-30-logphi3-celltype" class="section level5">
+<h5>Cell type</h5>
+<div id="residual-ica-30-logphi3-celltype-10-pcs"
+class="section level6">
+<h6>10 residual PCs</h6>
+<p><img src="figure/real_data_pankreas_ica_ols.Rmd/ols-residual-loading-plots-61.png" alt="" width="100%" loading="lazy" style="display: block; margin: auto;" /></p>
+</div>
+<div id="residual-ica-30-logphi3-celltype-15-pcs"
+class="section level6">
+<h6>15 residual PCs</h6>
+<p><img src="figure/real_data_pankreas_ica_ols.Rmd/ols-residual-loading-plots-62.png" alt="" width="100%" loading="lazy" style="display: block; margin: auto;" /></p>
+</div>
+</div>
+<div id="residual-ica-30-logphi3-donor" class="section level5">
+<h5>Donor</h5>
+<div id="residual-ica-30-logphi3-donor-10-pcs" class="section level6">
+<h6>10 residual PCs</h6>
+<p><img src="figure/real_data_pankreas_ica_ols.Rmd/ols-residual-loading-plots-63.png" alt="" width="100%" loading="lazy" style="display: block; margin: auto;" /></p>
+</div>
+<div id="residual-ica-30-logphi3-donor-15-pcs" class="section level6">
+<h6>15 residual PCs</h6>
+<p><img src="figure/real_data_pankreas_ica_ols.Rmd/ols-residual-loading-plots-64.png" alt="" width="100%" loading="lazy" style="display: block; margin: auto;" /></p>
+</div>
+</div>
+<div id="residual-ica-30-logphi3-pearson-celltype"
+class="section level5">
+<h5>Pearson by cell type</h5>
+<div id="residual-ica-30-logphi3-pearson-celltype-10-pcs"
+class="section level6">
+<h6>10 residual PCs</h6>
+<p><img src="figure/real_data_pankreas_ica_ols.Rmd/ols-residual-loading-plots-65.png" alt="" width="100%" loading="lazy" style="display: block; margin: auto;" /></p>
+</div>
+<div id="residual-ica-30-logphi3-pearson-celltype-15-pcs"
+class="section level6">
+<h6>15 residual PCs</h6>
+<p><img src="figure/real_data_pankreas_ica_ols.Rmd/ols-residual-loading-plots-66.png" alt="" width="100%" loading="lazy" style="display: block; margin: auto;" /></p>
+</div>
+</div>
+<div id="residual-ica-30-logphi3-pearson-donor" class="section level5">
+<h5>Pearson by donor</h5>
+<div id="residual-ica-30-logphi3-pearson-donor-10-pcs"
+class="section level6">
+<h6>10 residual PCs</h6>
+<p><img src="figure/real_data_pankreas_ica_ols.Rmd/ols-residual-loading-plots-67.png" alt="" width="100%" loading="lazy" style="display: block; margin: auto;" /></p>
+</div>
+<div id="residual-ica-30-logphi3-pearson-donor-15-pcs"
+class="section level6">
+<h6>15 residual PCs</h6>
+<p><img src="figure/real_data_pankreas_ica_ols.Rmd/ols-residual-loading-plots-68.png" alt="" width="100%" loading="lazy" style="display: block; margin: auto;" /></p>
+<br>
+<p>
+<button type="button" class="btn btn-default btn-workflowr btn-workflowr-sessioninfo" data-toggle="collapse" data-target="#workflowr-sessioninfo" style="display: block;">
+<span class="glyphicon glyphicon-wrench" aria-hidden="true"></span>
+Session information
+</button>
+</p>
+<div id="workflowr-sessioninfo" class="collapse">
+<pre class="r"><code>sessionInfo()</code></pre>
+<pre><code>R version 4.3.1 (2023-06-16)
+Platform: aarch64-apple-darwin20 (64-bit)
+Running under: macOS 26.6.2
+
+Matrix products: default
+BLAS:   /Library/Frameworks/R.framework/Versions/4.3-arm64/Resources/lib/libRblas.0.dylib 
+LAPACK: /Library/Frameworks/R.framework/Versions/4.3-arm64/Resources/lib/libRlapack.dylib;  LAPACK version 3.11.0
+
+locale:
+[1] en_US.UTF-8/en_US.UTF-8/en_US.UTF-8/C/en_US.UTF-8/en_US.UTF-8
+
+time zone: America/Los_Angeles
+tzcode source: internal
+
+attached base packages:
+[1] stats     graphics  grDevices utils     datasets  methods   base     
+
+other attached packages:
+[1] skewba.alpha_0.0.0.9000 ggplot2_3.5.2           Matrix_1.6-4           
+[4] workflowr_1.7.2        
+
+loaded via a namespace (and not attached):
+ [1] gtable_0.3.6       jsonlite_2.0.0     dplyr_1.1.4        compiler_4.3.1    
+ [5] promises_1.5.0     tidyselect_1.2.1   Rcpp_1.1.0         stringr_1.5.1     
+ [9] git2r_0.36.2       parallel_4.3.1     callr_3.7.6        later_1.4.8       
+[13] jquerylib_0.1.4    scales_1.4.0       yaml_2.3.12        fastmap_1.2.0     
+[17] lattice_0.22-9     R6_2.6.1           labeling_0.4.3     generics_0.1.4    
+[21] knitr_1.51         tibble_3.3.0       rprojroot_2.1.1    RColorBrewer_1.1-3
+[25] bslib_0.10.0       pillar_1.11.0      rlang_1.1.6        cachem_1.1.0      
+[29] stringi_1.8.7      httpuv_1.6.17      xfun_0.57          getPass_0.2-4     
+[33] fs_1.6.6           sass_0.4.10        otel_0.2.0         cli_3.6.5         
+[37] withr_3.0.2        magrittr_2.0.3     digest_0.6.37      grid_4.3.1        
+[41] processx_3.8.7     irlba_2.3.7        rstudioapi_0.18.0  lifecycle_1.0.4   
+[45] vctrs_0.6.5        evaluate_1.0.5     glue_1.8.0         farver_2.1.2      
+[49] whisker_0.4.1      rmarkdown_2.31     httr_1.4.8         tools_4.3.1       
+[53] pkgconfig_2.0.3    htmltools_0.5.9   </code></pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+
+<script type="text/x-mathjax-config">
+  MathJax.Hub.Config({
+    TeX: {
+      equationNumbers: {
+        autoNumber: "AMS"
+      }
+    }
+  });
+</script>
+
+<script>
+(function () {
+  var theoremTypes = [
+    { className: "theorem", prefixes: ["thm"], label: "Theorem" },
+    { className: "lemma", prefixes: ["lem"], label: "Lemma" },
+    { className: "proposition", prefixes: ["prop", "prp"], label: "Proposition" },
+    { className: "remark", prefixes: ["rem"], label: "Remark" }
+  ];
+
+  function getType(block) {
+    for (var i = 0; i < theoremTypes.length; i += 1) {
+      if (block.classList.contains(theoremTypes[i].className)) {
+        return theoremTypes[i];
+      }
+    }
+    return null;
+  }
+
+  function addAlias(refs, alias, target) {
+    if (alias && !refs[alias]) {
+      refs[alias] = target;
+    }
+  }
+
+  function addAliases(refs, id, type, target) {
+    addAlias(refs, id, target);
+    addAlias(refs, id.replace(/:/g, "-"), target);
+
+    for (var i = 0; i < type.prefixes.length; i += 1) {
+      var prefix = type.prefixes[i];
+      var prefixPattern = new RegExp("^" + prefix + "[:-]");
+      var bareId = id.replace(prefixPattern, "");
+
+      addAlias(refs, prefix + "-" + bareId, target);
+      addAlias(refs, prefix + ":" + bareId, target);
+    }
+  }
+
+  function makeLink(ref) {
+    var link = document.createElement("a");
+    link.href = "#" + ref.id;
+    link.className = "theorem-ref";
+    link.textContent = ref.label + " " + ref.number;
+    return link;
+  }
+
+  function replaceCitationSpan(span, refs) {
+    var citeIds = (span.getAttribute("data-cites") || "").trim().split(/\s+/);
+    var replacements = citeIds.map(function (id) {
+      return refs[id];
+    });
+
+    if (!replacements.length || replacements.some(function (ref) { return !ref; })) {
+      return;
+    }
+
+    var fragment = document.createDocumentFragment();
+    replacements.forEach(function (ref, index) {
+      if (index > 0) {
+        fragment.appendChild(document.createTextNode(", "));
+      }
+      fragment.appendChild(makeLink(ref));
+    });
+    span.parentNode.replaceChild(fragment, span);
+  }
+
+  function replaceTextRefs(node, refs) {
+    var pattern = /\\?@ref\(([^)]+)\)|[@#]((?:thm|lem|prop|prp|rem)[:-][A-Za-z0-9_-]+)/g;
+    var text = node.nodeValue;
+    var match;
+    var lastIndex = 0;
+    var fragment = document.createDocumentFragment();
+
+    while ((match = pattern.exec(text)) !== null) {
+      var id = match[1] || match[2];
+      var ref = refs[id];
+
+      if (!ref) {
+        continue;
+      }
+
+      fragment.appendChild(document.createTextNode(text.slice(lastIndex, match.index)));
+      fragment.appendChild(makeLink(ref));
+      lastIndex = pattern.lastIndex;
+    }
+
+    if (lastIndex === 0) {
+      return;
+    }
+
+    fragment.appendChild(document.createTextNode(text.slice(lastIndex)));
+    node.parentNode.replaceChild(fragment, node);
+  }
+
+  function shouldSkip(node) {
+    var parent = node.parentElement;
+    return parent && parent.closest("a, code, pre, script, style, textarea, .math");
+  }
+
+  function replacePlainTextRefs(root, refs) {
+    var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+      acceptNode: function (node) {
+        return shouldSkip(node) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT;
+      }
+    });
+    var nodes = [];
+    var node;
+
+    while ((node = walker.nextNode())) {
+      nodes.push(node);
+    }
+    nodes.forEach(function (textNode) {
+      replaceTextRefs(textNode, refs);
+    });
+  }
+
+  function buildRefs() {
+    var refs = {};
+    var blocks = document.querySelectorAll(".theorem, .lemma, .proposition, .remark");
+
+    blocks.forEach(function (block, index) {
+      var type = getType(block);
+
+      if (!type || !block.id) {
+        return;
+      }
+
+      var ref = {
+        id: block.id,
+        label: type.label,
+        number: index + 1
+      };
+
+      block.setAttribute("data-theorem-number", ref.number);
+      addAliases(refs, block.id, type, ref);
+    });
+
+    return refs;
+  }
+
+  function initTheoremRefs() {
+    var refs = buildRefs();
+    var citationSpans = document.querySelectorAll("span.citation[data-cites]");
+
+    citationSpans.forEach(function (span) {
+      replaceCitationSpan(span, refs);
+    });
+    replacePlainTextRefs(document.body, refs);
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initTheoremRefs);
+  } else {
+    initTheoremRefs();
+  }
+}());
+</script>
+
+<!-- Adjust MathJax settings so that all math formulae are shown using
+TeX fonts only; see
+https://docs.mathjax.org/en/latest/web/configuration.html. This will make
+the presentation more consistent at the cost of the webpage sometimes
+taking slightly longer to load. Note that this only works because the
+footer is added to webpages before the MathJax javascript. -->
+<script type="text/x-mathjax-config">
+  MathJax.Hub.Config({
+    "HTML-CSS": { availableFonts: ["TeX"] }
+  });
+</script>
+
+
+
+
+</div>
+</div>
+
+</div>
+
+<script>
+
+// add bootstrap table styles to pandoc tables
+function bootstrapStylePandocTables() {
+  $('tr.odd').parent('tbody').parent('table').addClass('table table-condensed');
+}
+$(document).ready(function () {
+  bootstrapStylePandocTables();
+});
+
+
+</script>
+
+<!-- tabsets -->
+
+<script>
+$(document).ready(function () {
+  window.buildTabsets("TOC");
+});
+
+$(document).ready(function () {
+  $('.tabset-dropdown > .nav-tabs > li').click(function () {
+    $(this).parent().toggleClass('nav-tabs-open');
+  });
+});
+</script>
+
+<!-- code folding -->
+
+<script>
+$(document).ready(function ()  {
+
+    // temporarily add toc-ignore selector to headers for the consistency with Pandoc
+    $('.unlisted.unnumbered').addClass('toc-ignore')
+
+    // move toc-ignore selectors from section div to header
+    $('div.section.toc-ignore')
+        .removeClass('toc-ignore')
+        .children('h1,h2,h3,h4,h5').addClass('toc-ignore');
+
+    // establish options
+    var options = {
+      selectors: "h1,h2,h3",
+      theme: "bootstrap3",
+      context: '.toc-content',
+      hashGenerator: function (text) {
+        return text.replace(/[.\\/?&!#<>]/g, '').replace(/\s/g, '_');
+      },
+      ignoreSelector: ".toc-ignore",
+      scrollTo: 0
+    };
+    options.showAndHide = true;
+    options.smoothScroll = true;
+
+    // tocify
+    var toc = $("#TOC").tocify(options).data("toc-tocify");
+});
+</script>
+
+<!-- dynamically load mathjax for compatibility with self-contained -->
+<script>
+  (function () {
+    var script = document.createElement("script");
+    script.type = "text/javascript";
+    script.src  = "https://mathjax.rstudio.com/latest/MathJax.js?config=TeX-AMS-MML_HTMLorMML";
+    document.getElementsByTagName("head")[0].appendChild(script);
+  })();
+</script>
+
+</body>
+</html>
