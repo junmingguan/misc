@@ -1,0 +1,322 @@
+---
+title: "Simulations with skewedness-based ICA: cell types with donor effects"
+author: "Junming Guan"
+output: workflowr::wflow_html
+editor_options:
+  chunk_output_type: console
+---
+
+## Simulation
+
+Here I aim to look at a simulation with similar strcuture to the pancreas dataset. I simulate the expressions for eight cell types and four donors, with gaussian noise:
+
+$$
+X = L_{\mathrm{type}} F_{\mathrm{type}}^\top
+  + L_{\mathrm{donor}} F_{\mathrm{donor}}^\top + E.
+$$
+
+Every cell type contains all four donors in equal proportions. Donor effects
+are shared across cell types. Both loading matrices contain centered indicators.
+
+```{r setup}
+set.seed(1)
+p <- 1000
+donor_sd <- 0.25
+noise_sd <- 1
+
+# Counts per donor; the last group stands in for rare cell types.
+type_counts <- c(alpha = 222, beta = 120, acinar = 72, ductal = 66,
+                 delta = 54, gamma = 30, stellate = 24, rare = 12)
+sample_info <- data.frame(
+  celltype = factor(rep(rep(names(type_counts), type_counts), 4),
+                    levels = names(type_counts)),
+  donor = factor(rep(paste0("D", 1:4), each = sum(type_counts)))
+)
+n <- nrow(sample_info)
+table(sample_info$celltype, sample_info$donor)
+```
+
+I scale the cell-type and donor effects to RMS 1 and 0.25, respectively.
+
+```{r generate-data}
+L_type <- scale(model.matrix(~ celltype - 1, sample_info), scale = FALSE)
+L_donor <- scale(model.matrix(~ donor - 1, sample_info), scale = FALSE)
+
+F_type <- matrix(rnorm(p * ncol(L_type)), nrow = p)
+F_donor <- matrix(rnorm(p * ncol(L_donor)), nrow = p)
+F_type <- F_type / sqrt(mean((L_type %*% t(F_type))^2))
+F_donor <- donor_sd * F_donor / sqrt(mean((L_donor %*% t(F_donor))^2))
+
+X_type <- L_type %*% t(F_type)
+X_donor <- L_donor %*% t(F_donor)
+E <- matrix(rnorm(n * p, sd = noise_sd), nrow = n)
+X <- X_type + X_donor + E
+```
+
+## Check the signal strengths
+
+Donor signal is 6.25% of cell-type signal.
+
+```{r signal-strengths}
+data.frame(
+  component = c("Cell type", "Donor", "Noise"),
+  rms = c(sqrt(mean(X_type^2)), sqrt(mean(X_donor^2)), sqrt(mean(E^2)))
+)
+sum(X_donor^2) / sum(X_type^2)
+```
+
+## PCA and whitening
+
+I compare the top 25 and 30 whitened PCs from the same SVD. The simulated
+signal has at most 10 dimensions.
+
+```{r pca}
+X_centered <- scale(X, scale = FALSE)
+pc_counts <- c(25L, 30L)
+svd_fit <- svd(X_centered, nu = max(pc_counts), nv = 0)
+X1 <- sqrt(n) * t(svd_fit$u)
+
+plot(seq_len(40), svd_fit$d[1:40], type = "b", pch = 16,
+     xlab = "PC", ylab = "Singular value", cex.axis = 1.3, cex.lab = 1.3)
+abline(v = 10, lty = 2, col = "grey50")
+```
+
+## Rank-1 experiments {.tabset}
+
+For each PC count, FastICA and tangent-trace Newton use the same 1,000
+random starting directions for each contrast. I use $\log\Phi(\alpha x)$ with
+$\alpha = 1$ and $2$, $x^3$, and $x|x|$. I cap each fit at 100 updates and retain
+it if the Euclidean norms of the last update and the final tangent gradient
+are both below $10^{-7}$. I cluster the retained endpoints by complete linkage
+at an absolute loading correlation cutoff of 0.9. For both updates and both
+color views, the panels run from highest to lowest representative objective.
+Each panel shows the number of converged starts in its cluster and the mean
+contrast of its representative.
+
+```{r rank1-fits}
+library(skewba.alpha)
+
+optimizers <- c(fastica = "FastICA", tangent_trace_newton = "Tangent-trace Newton")
+contrast_labels <- c(logphi1 = "Log-Phi (alpha = 1)", logphi2 = "Log-Phi (alpha = 2)",
+                     cubic = "Cubic", signed_quadratic = "Signed quadratic")
+contrasts <- list(logphi1 = contrast_log_phi(alpha = 1),
+                  logphi2 = contrast_log_phi(alpha = 2),
+                  cubic = contrast_cubic(), signed_quadratic = contrast_signed_square())
+
+set.seed(1)
+n_starts <- 1000L
+max_iter <- 100L
+tol <- 1e-7
+draws <- matrix(rnorm(max(pc_counts) * n_starts), nrow = max(pc_counts))
+
+fit_rank1_clusters <- function(Z, contrast, W0, optimizer, direction = "maximize") {
+  # The last step supplies the convergence check within the iteration cap.
+  previous_w <- fastica_rank1(Z, contrast, w_init = W0, n_iter = max_iter - 1L,
+                              optimizer = optimizer, direction = direction)$w
+  fit <- fastica_rank1(Z, contrast, w_init = previous_w, n_iter = 1L,
+                       optimizer = optimizer, direction = direction)
+  gradient <- Z %*% contrast$derivative(fit$loadings) / ncol(Z)
+  tangent <- gradient - sweep(fit$w, 2L, colSums(fit$w * gradient), "*")
+  converged <- which(colSums((fit$w - previous_w)^2) < tol^2 &
+                       colSums(tangent^2) < tol^2)
+
+  clustered <- cluster_projections(fit$loadings[, converged, drop = FALSE], cutoff = 0.9)
+  clustered$converged_starts <- converged
+  clustered$objective <- fit$objective[converged[clustered$kept_indices]]
+  clustered
+}
+
+clusters <- list()
+for (k in pc_counts) {
+  key <- as.character(k)
+  Z <- X1[seq_len(k), , drop = FALSE]
+  W0 <- draws[seq_len(k), , drop = FALSE]
+  for (optimizer in names(optimizers)) {
+    for (contrast in names(contrasts)) {
+      clusters[[optimizer]][[key]][[contrast]] <-
+        fit_rank1_clusters(Z, contrasts[[contrast]], W0, optimizer)
+    }
+  }
+}
+```
+
+```{r loading-plot-functions, include=FALSE}
+library(ggplot2)
+root <- if (file.exists("code/ica_loading_plots.R")) "." else ".."
+source(file.path(root, "code", "ica_loading_plots.R"), local = TRUE)
+
+views <- c(celltype = "Cell type", donor = "Donor")
+palettes <- list(
+  celltype = c("#E41A1C", "#377EB8", "#4DAF4A", "#984EA3",
+               "#FF7F00", "#A65628", "#F781BF", "#1B9E77"),
+  donor = c(D1 = "#0072B2", D2 = "#D55E00", D3 = "#009E73", D4 = "#CC79A7")
+)
+cell_order <- order(sample_info$celltype)
+loading_theme <- theme(
+  text = element_text(size = 14),
+  strip.text = element_text(size = 11),
+  legend.text = element_text(size = 12),
+  legend.title = element_text(size = 14)
+)
+
+tab_heading <- function(level, label, id, tabs = FALSE) {
+  cat("\n\n", strrep("#", level), " ", label, " {#", id,
+      if (tabs) " .tabset", "}\n\n", sep = "")
+}
+
+show_cluster_counts <- function(clustered) {
+  cat(sprintf("%d of %d starts converged.\n\n", length(clustered$converged_starts), n_starts))
+  n_clusters <- length(clustered$cluster_sizes)
+  if (n_clusters == 0L) return(invisible(NULL))
+  cat(sprintf(ngettext(n_clusters, "%d cluster.", "%d clusters."), n_clusters), "\n\n", sep = "")
+}
+
+plot_loading_view <- function(clustered, view, title, minimize = FALSE) {
+  if (!length(clustered$cluster_sizes)) return(invisible(NULL))
+  labels <- paste0("n = ", clustered$cluster_sizes, ", obj = ", round(clustered$objective, 3))
+  panel_order <- order(clustered$objective, decreasing = !minimize)
+  plots <- ica_loading_panels(
+    clustered$pruned_matrix, labels, sample_info[[view]], cell_order,
+    palettes[[view]], views[[view]], title, panel_order = panel_order,
+    point_size = 1.5, legend_point_size = 6
+  )
+  for (p in plots) print(p + loading_theme)
+  cat("\n\n")
+}
+```
+
+```{r rank1-plots, results='asis', echo=FALSE, fig.width=13, fig.height=8, out.width="100%", out.extra='loading="lazy"'}
+for (optimizer in names(clusters)) {
+  tab_heading(3L, optimizers[[optimizer]], optimizer, tabs = TRUE)
+  for (key in names(clusters[[optimizer]])) {
+    pc_id <- paste(optimizer, key, sep = "-")
+    tab_heading(4L, paste(key, "PCs"), pc_id, tabs = TRUE)
+    for (contrast in names(contrasts)) {
+      contrast_id <- paste(pc_id, contrast, sep = "-")
+      title <- contrast_labels[[contrast]]
+      tab_heading(5L, title, contrast_id, tabs = TRUE)
+
+      clustered <- clusters[[optimizer]][[key]][[contrast]]
+      show_cluster_counts(clustered)
+      if (!length(clustered$cluster_sizes)) next
+      for (view in names(views)) {
+        tab_heading(6L, views[[view]], paste(contrast_id, view, sep = "-"))
+        plot_loading_view(clustered, view, title)
+      }
+    }
+  }
+}
+```
+
+## ICA after OLS {.tabset}
+
+For each initial fit with 1 to 10 clusters, I regress the centered expression
+matrix $X_c$ on all its cluster representatives jointly. If $U$ is an
+orthonormal basis for their span, the OLS residual is $R = X_c - UU^\top X_c$.
+
+Following the pancreas OLS analysis, I whiten each residual matrix to 10 and
+15 PCs. I rerun the original contrast and optimizer and also minimize the
+Pearson contrast using projected gradient. The two fits at each residual PC
+count share 1,000 fresh starting directions and use the same 100-update cap
+and convergence criteria as the initial fits. Pearson panels run from lowest
+to highest objective.
+
+```{r residual-rank1-fits}
+residual_pc_counts <- c(10L, 15L)
+pearson_contrast <- contrast_pearson()
+expression_ss <- sum(X_centered^2)
+
+set.seed(4L)
+residual_draws <- matrix(rnorm(max(residual_pc_counts) * n_starts),
+                         nrow = max(residual_pc_counts))
+
+residual_jobs <- list()
+for (optimizer in names(clusters)) {
+  for (key in names(clusters[[optimizer]])) {
+    for (contrast in names(contrasts)) {
+      L <- clusters[[optimizer]][[key]][[contrast]]$pruned_matrix
+      if (ncol(L) == 0L || ncol(L) >= 11L) next
+      id <- paste("ols", optimizer, key, contrast, sep = "-")
+      residual_jobs[[id]] <- list(optimizer = optimizer, initial_pcs = key,
+                                  contrast = contrast, L = L)
+    }
+  }
+}
+
+fit_residual_ica <- function(job) {
+  L <- job$L
+  sv <- svd(L, nv = 0L)
+  keep <- sv$d > max(dim(L)) * sv$d[1L] * .Machine$double.eps
+  U <- sv$u[, keep, drop = FALSE]
+  projected <- crossprod(U, X_centered)
+  residual <- X_centered - U %*% projected
+  stopifnot(max(abs(crossprod(U, residual))) < 1e-8)
+
+  residual_svd <- svd(scale(residual, scale = FALSE), nu = max(residual_pc_counts), nv = 0L)
+  scores <- sqrt(nrow(residual)) * t(residual_svd$u)
+  stopifnot(max(abs(rowMeans(scores))) < 1e-8,
+            max(abs(tcrossprod(scores) / nrow(residual) - diag(nrow(scores)))) < 1e-8)
+
+  fits <- lapply(residual_pc_counts, function(k) {
+    Z <- scores[seq_len(k), , drop = FALSE]
+    W0 <- residual_draws[seq_len(k), , drop = FALSE]
+    list(
+      refit = fit_rank1_clusters(Z, contrasts[[job$contrast]], W0, job$optimizer),
+      pearson = fit_rank1_clusters(Z, pearson_contrast, W0, "projected_gradient", "minimize")
+    )
+  })
+  list(rank = ncol(U), residual_variance_pct = 100 * (1 - sum(projected^2) / expression_ss),
+       fits = setNames(fits, residual_pc_counts))
+}
+
+n_workers <- if (.Platform$OS.type == "windows") 1L else 4L
+residual_ica <- parallel::mclapply(residual_jobs, fit_residual_ica,
+                                  mc.cores = n_workers, mc.set.seed = FALSE)
+for (id in names(residual_ica)) {
+  result <- residual_ica[[id]]
+  if (is.null(result) || inherits(result, "try-error")) {
+    stop("Could not fit residual ICA for ", id, ". ", as.character(result), call. = FALSE)
+  }
+}
+```
+
+```{r residual-rank1-plots, results='asis', echo=FALSE, fig.width=13, fig.height=8, out.width="100%", out.extra='loading="lazy"'}
+if (!length(residual_jobs)) cat("No initial fits had between 1 and 10 clusters.\n\n")
+for (optimizer in names(optimizers)) {
+  for (key in names(clusters[[optimizer]])) {
+    jobs <- Filter(function(job) job$optimizer == optimizer && job$initial_pcs == key,
+                   residual_jobs)
+    if (!length(jobs)) next
+    group_id <- paste("ols", optimizer, key, sep = "-")
+    group_title <- paste0(key, " initial PCs (", optimizers[[optimizer]], ")")
+    tab_heading(3L, group_title, group_id, tabs = TRUE)
+
+    for (id in names(jobs)) {
+      job <- jobs[[id]]
+      result <- residual_ica[[id]]
+      title <- contrast_labels[[job$contrast]]
+      tab_heading(4L, title, id, tabs = TRUE)
+      cat(sprintf(paste("The %d initial representatives span %d dimensions.",
+                        "The residual retains %.1f%% of the centered variance.\n\n"),
+                  ncol(job$L), result$rank, result$residual_variance_pct))
+
+      for (pc in names(result$fits)) {
+        pc_id <- paste(id, pc, sep = "-")
+        tab_heading(5L, paste(pc, "residual PCs"), pc_id, tabs = TRUE)
+        fits <- result$fits[[pc]]
+        for (view in names(views)) {
+          tab_heading(6L, views[[view]], paste(pc_id, view, sep = "-"))
+          show_cluster_counts(fits$refit)
+          plot_loading_view(fits$refit, view, title)
+        }
+        for (view in names(views)) {
+          tab_heading(6L, paste("Pearson by", tolower(views[[view]])),
+                      paste(pc_id, "pearson", view, sep = "-"))
+          show_cluster_counts(fits$pearson)
+          plot_loading_view(fits$pearson, view, "Pearson (projected gradient)", minimize = TRUE)
+        }
+      }
+    }
+  }
+}
+```
