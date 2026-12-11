@@ -1,0 +1,242 @@
+---
+title: "Rank-1 FastICA on residuals on human pancreas CEL-seq2 data"
+output: workflowr::wflow_html
+editor_options:
+  chunk_output_type: console
+---
+
+For this analysis, we first run 1000 rank-1 fastICA to obtain a collections of rank-1 fits. We then regress them out and refit rank-1 fastICA on the residual matrix. The goal is to see whether we can identify more clusters that are not captured by running fastICA on the original whitend data. We also try the Pearson contrast on the residual matrix to see that if we find the larger single clusters.
+
+```{r setup, include=FALSE}
+library(Matrix)
+library(ggplot2)
+# Pearson fits require a skewba.alpha build that exports fastica_rank1_pearson().
+library(skewba.alpha)
+root <- if (file.exists("data/pancreas.RData")) "." else ".."
+source(file.path(root, "code", "ica_loading_plots.R"), local = TRUE)
+knitr::opts_chunk$set(fig.width = 13, fig.height = 8, out.width = "100%")
+```
+
+## Pancreas expression
+
+We retain genes expressed in at least 10 CEL-seq2 cells, normalize the counts by cell size, apply `log1p`, and center each gene across cells.
+
+```{r pancreas-data}
+pancreas <- readRDS(file.path(root, "pancreas_CEL_seq2", "pancreas_CEL_seq2.rds"))
+sample_info <- pancreas$metadata
+raw <- new.env()
+load(file.path(root, "data", "pancreas.RData"), envir = raw)
+counts <- raw$counts[raw$sample_info$tech == "celseq2", , drop = FALSE]
+stopifnot(identical(rownames(counts), sample_info$cell_id),
+          identical(rownames(pancreas$pcs), sample_info$cell_id))
+counts <- counts[, colSums(counts > 0) >= 10, drop = FALSE]
+size <- rowSums(counts)
+stopifnot(all(size > 0))
+Y <- log1p(Diagonal(x = mean(size) / size) %*% counts)
+rownames(Y) <- sample_info$cell_id
+gene_means <- colMeans(Y)
+rm(raw, counts)
+```
+
+The transformed matrix contains **`r nrow(Y)` cells** and **`r ncol(Y)` genes**.
+
+## Rank-1 FastICA
+
+On each of the 25- and 30-PC whitened expression matrices, we run rank-1 FastICA from 1,000 random starts per contrast. We use cubic, signed quadratic, and log-Phi with $\alpha=1$ and $\alpha=3$. We cluster the loadings keep one representative per cluster to plot.
+
+```{r initial-rank1-ica}
+pc_counts <- c(25L, 30L)
+n_starts <- 1000L
+cluster_cutoff <- 0.9
+titles <- c(cubic = "Cubic", signed_quadratic = "Signed quadratic",
+            logphi = "Log-Phi (alpha = 1)", logphi3 = "Log-Phi (alpha = 3)")
+contrasts <- list(cubic = contrast_cubic(), signed_quadratic = contrast_signed_square(),
+                  logphi = contrast_log_phi(alpha = 1), logphi3 = contrast_log_phi(alpha = 3))
+
+whiten_pcs <- function(Y, n_pcs, center) {
+  sv <- irlba::irlba(Y, nv = n_pcs, center = center, tol = 1e-9)
+  scores <- sqrt(nrow(Y)) * sv$u
+  stopifnot(max(abs(colMeans(scores))) < 1e-8,
+            max(abs(crossprod(scores) / nrow(Y) - diag(n_pcs))) < 1e-8)
+  scores
+}
+
+cluster_rank1_fit <- function(fit) {
+  stopifnot(ncol(fit$loadings) == n_starts, all(is.finite(fit$loadings)))
+  clusters <- cluster_projections(fit$loadings, cutoff = cluster_cutoff)
+  stopifnot(sum(clusters$cluster_sizes) == n_starts)
+  rownames(clusters$pruned_matrix) <- sample_info$cell_id
+  clusters
+}
+
+fit_rank1_clusters <- function(scores, contrast, seed) {
+  set.seed(seed)
+  fit <- fastica_rank1(t(scores), contrast, n_starts = n_starts)
+  cluster_rank1_fit(fit)
+}
+
+set.seed(1L)
+pcs <- whiten_pcs(Y, max(pc_counts), gene_means)
+# Orient the first 25 PCs as in the pancreas ICA report.
+alignment <- diag(crossprod(pancreas$pcs, pcs[, 1:25])) / nrow(Y)
+stopifnot(all(abs(alignment) > 1 - 1e-8))
+pcs[, 1:25] <- sweep(pcs[, 1:25], 2L, sign(alignment), "*")
+rm(pancreas)
+
+initial_clusters <- list()
+for (k in pc_counts) {
+  scores <- pcs[, seq_len(k), drop = FALSE]
+  initial_clusters[[as.character(k)]] <- lapply(contrasts, function(contrast) {
+    fit_rank1_clusters(scores, contrast, seed = 2L)
+  })
+}
+```
+
+## Initial ICA loadings {#initial-ica-loadings .tabset}
+
+Panels show cluster representatives. The label $n$ gives the number of sols in that cluster.
+
+```{r initial-rank1-loading-plots, echo=FALSE, results='asis', out.extra='loading="lazy"'}
+palettes <- list(
+  celltype = c("#E41A1C", "#377EB8", "#4DAF4A", "#984EA3", "#FF7F00",
+               "#A65628", "#F781BF", "#1B9E77", "#D95F02", "#7570B3",
+               "#E7298A", "#66A61E", "#E6AB02", "#A6761D", "#666666"),
+  donor = c(D28 = "#0072B2", D29 = "#D55E00", D30 = "#009E73", D31 = "#CC79A7")
+)
+views <- c(celltype = "Cell type", donor = "Donor")
+cell_order <- order(sample_info$celltype)
+
+plot_loading_views <- function(cluster_sets, id, title, objective, view_labels = views) {
+  for (view in names(view_labels)) {
+    view_id <- paste(id, view, sep = "-")
+    cat("\n\n##### ", view_labels[[view]], " {#", view_id, "}\n\n", sep = "")
+    for (pc in names(cluster_sets)) {
+      if (length(cluster_sets) > 1L) {
+        cat("\n\n###### ", pc, " residual PCs {#", view_id, "-", pc, "-pcs}\n\n", sep = "")
+      }
+      clusters <- cluster_sets[[pc]]
+      fit_order <- order(colMeans(objective(clusters$pruned_matrix)))
+      L <- clusters$pruned_matrix[, fit_order, drop = FALSE]
+      labels <- sprintf("Fit %d (n = %d)", seq_along(fit_order), clusters$cluster_sizes[fit_order])
+      plots <- ica_loading_panels(L, labels, sample_info[[view]], cell_order,
+                                  palettes[[view]], views[[view]], title,
+                                  point_size = 1, legend_point_size = 4.5)
+      for (plot in plots) print(plot)
+      cat("\n\n")
+    }
+  }
+}
+
+plot_cluster_loadings <- function(cluster_sets, prefix, pearson_sets = NULL) {
+  for (key in names(cluster_sets[[1L]])) {
+    cat("\n\n### ", key, " initial PCs {#", prefix, "-", key, " .tabset}\n\n", sep = "")
+    for (contrast in names(titles)) {
+      id <- paste(prefix, key, contrast, sep = "-")
+      title <- titles[[contrast]]
+      cat("\n\n#### ", title, " {#", id, " .tabset}\n\n", sep = "")
+      clusters <- lapply(cluster_sets, function(fits) fits[[key]][[contrast]])
+      plot_loading_views(clusters, id, title, contrasts[[contrast]]$contrast)
+      if (!is.null(pearson_sets)) {
+        clusters <- lapply(pearson_sets, function(fits) fits[[key]][[contrast]])
+        pearson_views <- setNames(paste("Pearson by", tolower(views)), names(views))
+        plot_loading_views(clusters, paste0(id, "-pearson"), "Pearson (projected gradient)",
+                           pearson_contrast$contrast, pearson_views)
+      }
+    }
+  }
+}
+
+plot_cluster_loadings(list(initial = initial_clusters), "initial-ica")
+```
+
+## Residual ICA after OLS
+
+For each contrast, we put the initial cluster representatives into the columns of $L$ and regress the centered expression matrix $Y_c$ onto $L$. The fitted values are the projection onto the column space of $L$. We use the SVD of $L$ to obtain an orthonormal basis $U$ for that space and compute the OLS residual $R=Y_c-UU^\top Y_c$.
+
+For each OLS residual matrix, we whiten to 10 or 15 PCs. We then run rank-1 FastICA from 1,000 fresh random starts using the corresponding contrast and cluster the loadings.
+
+```{r ols-residual-rank1-ica}
+residual_pc_counts <- c(10L, 15L)
+Y_centered <- scale(as.matrix(Y), center = gene_means, scale = FALSE)
+expression_ss <- sum(Y_centered^2)
+rm(Y)
+
+residual_clusters <- setNames(vector("list", length(residual_pc_counts)), residual_pc_counts)
+residual_scores <- residual_clusters
+cluster_counts <- list()
+for (key in names(initial_clusters)) {
+  for (contrast in names(contrasts)) {
+    initial <- initial_clusters[[key]][[contrast]]
+    L <- initial$pruned_matrix
+    sv <- svd(L, nv = 0L)
+    keep <- sv$d > max(dim(L)) * sv$d[1L] * .Machine$double.eps
+    U <- sv$u[, keep, drop = FALSE]
+    projected <- crossprod(U, Y_centered)
+    residual <- Y_centered - U %*% projected
+    stopifnot(max(abs(crossprod(U, residual))) < 1e-8)
+
+    residual_means <- colMeans(residual)
+    for (n_pcs in residual_pc_counts) {
+      set.seed(3L)
+      scores <- whiten_pcs(residual, n_pcs, residual_means)
+      residual_scores[[as.character(n_pcs)]][[key]][[contrast]] <- scores
+      residual_clusters[[as.character(n_pcs)]][[key]][[contrast]] <-
+        fit_rank1_clusters(scores, contrasts[[contrast]], seed = 4L)
+    }
+    residual_counts <- vapply(residual_clusters, function(fits) {
+      length(fits[[key]][[contrast]]$cluster_sizes)
+    }, integer(1L))
+
+    cluster_counts[[paste(key, contrast)]] <- data.frame(
+      `Initial PCs` = as.integer(key),
+      Contrast = titles[[contrast]],
+      `Initial clusters` = ncol(L),
+      `Rank of L` = ncol(U),
+      `Residual variance (%)` = 100 * (1 - sum(projected^2) / expression_ss),
+      setNames(as.list(residual_counts), paste0("Residual clusters (", names(residual_counts), " PCs)")),
+      check.names = FALSE
+    )
+  }
+}
+rm(residual, Y_centered)
+```
+
+### Pearson contrast on the same residuals
+
+For each whitened residual matrix, we also run 1,000 starts with the Pearson contrast, using projected-gradient minimization.
+
+```{r pearson-residual-ica}
+pearson_contrast <- skewba.alpha::contrast_pearson()
+n_workers <- if (.Platform$OS.type == "windows") 1L else 4L
+
+pearson_clusters <- lapply(residual_scores, function(pc_sets) {
+  lapply(pc_sets, function(contrast_sets) {
+    parallel::mclapply(contrast_sets, function(scores) {
+      set.seed(4L)
+      fit <- skewba.alpha::fastica_rank1_pearson(
+        t(scores), n_starts = n_starts,
+        optimizer = "projected_gradient", direction = "minimize"
+      )
+      stopifnot(all(is.finite(fit$objective)))
+      cluster_rank1_fit(fit)
+    }, mc.cores = n_workers)
+  })
+})
+```
+
+```{r ols-cluster-counts, echo=FALSE}
+pearson_counts <- lapply(pearson_clusters, function(pc_sets) {
+  unlist(lapply(pc_sets, function(contrast_sets) {
+    vapply(contrast_sets, function(clusters) length(clusters$cluster_sizes), integer(1L))
+  }), use.names = FALSE)
+})
+names(pearson_counts) <- paste0("Pearson clusters (", names(pearson_counts), " PCs)")
+counts <- data.frame(do.call(rbind, cluster_counts), pearson_counts, check.names = FALSE)
+knitr::kable(counts, digits = 2, row.names = FALSE)
+```
+
+## Plot loadings {#residual-ica-loadings .tabset}
+
+```{r ols-residual-loading-plots, echo=FALSE, results='asis', out.extra='loading="lazy"'}
+plot_cluster_loadings(residual_clusters, "residual-ica", pearson_clusters)
+```
