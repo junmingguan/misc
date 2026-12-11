@@ -45,6 +45,7 @@ table(sample_info$celltype)
 
 
 ```{r fastica-update}
+# Update skewba.alpha if the installed version predates fastica_cluster().
 # remotes::install_github("junmingguan/skewba.alpha")
 library(skewba.alpha)
 ```
@@ -188,23 +189,12 @@ for (k in pc_counts) {
   starts[[key]] <- sweep(W0, 2, sqrt(colSums(W0^2)), "/")
   run_labels[key] <- paste0(k, " PCs (random starts)")
 }
-forward_starts <- list()
 for (key in names(starts)) {
   Z <- t(X[, seq_len(nrow(starts[[key]]))])
   for (contrast in names(titles)) {
     fit <- fastica_rank1(Z, contrast = fastica_contrasts[[contrast]],
                          w_init = starts[[key]], n_iter = 50L)
-    grouped <- cluster_projections(fit$loadings, cutoff = 0.9)
-    clusters[[key]][[contrast]] <- grouped
-    groups <- grouped$cluster_assignments
-    ranked <- order(fit$objective, decreasing = TRUE)
-    ids <- groups[ranked]
-    winners <- ranked[!is.na(ids) & !duplicated(ids)]
-    forward_starts[[key]][[contrast]] <- list(
-      w = fit$w[, winners, drop = FALSE],
-      loadings = fit$loadings[, winners, drop = FALSE],
-      sizes = tabulate(groups)[groups[winners]]
-    )
+    clusters[[key]][[contrast]] <- cluster_projections(fit$loadings, cutoff = 0.9)
   }
 }
 ```
@@ -276,104 +266,180 @@ for (k in pc_counts) {
 plot_solver_clusters(pure_rank20, "pure-rank20")
 ```
 
-## FastICA from rank 1 to rank $r$ {#rank1-to-rankr}
+## Mixed-rank FastICA {#mixed-rank-fastica}
 
+For each contrast, we run rank-1 FastICA with 1,000 random initializations and five rank-$r$ FastICA fits ($r = 20$) with polar orthogonalization, obtaining 1,000 + 100 loading vectors. We then cluster these vectors by complete linkage at an absolute correlation cutoff of 0.9.
 
-```{r rank1-to-rankr}
-forward_fits <- list()
-for (key in names(starts)) {
-  Z <- t(X[, seq_len(nrow(starts[[key]]))])
-  for (contrast in names(titles)) {
-    initial <- forward_starts[[key]][[contrast]]
-    r <- ncol(clusters[[key]][[contrast]]$pruned_matrix)
-    stopifnot(ncol(initial$w) == r, sum(initial$sizes) == n_starts)
-    joint <- fastica_rankr(Z, fastica_contrasts[[contrast]], r = r,
-                           w_init = initial$w, n_iter = 500L)
-    stopifnot(max(abs(crossprod(joint$w) - diag(r))) < 1e-8)
-    forward_fits[[key]][[contrast]] <- joint$loadings
-  }
-}
-```
-
-```{r rank1-to-rankr-plots, results='asis', echo=FALSE}
-plot_stage <- function(L, stage, contrast, color_by, labels = paste("Component", seq_len(ncol(L)))) {
-  group <- sample_info[[color_by]]
-  palette <- if (color_by == "celltype") celltype_palette else donor_palette
-  labels <- paste(labels, "obj:", round(objectives[[contrast]](L), 3))
-  cat("\n\n**", stage, "**\n\n", sep = "")
-  plots <- ica_loading_panels(L, labels, group, order(sample_info$celltype), palette,
-    views[[color_by]], stage, point_size = 1, legend_point_size = 4.5)
-  for (p in plots) print(p)
-  cat("\n\n")
-}
-
-
-for (key in names(forward_fits)) {
-  pc_id <- paste0("rank1-to-rankr-", key)
-  hybrid_heading(3, run_labels[[key]], pc_id, TRUE)
-  for (contrast in names(titles)) {
-    id <- paste(pc_id, contrast, sep = "-")
-    initial <- forward_starts[[key]][[contrast]]
-    final <- forward_fits[[key]][[contrast]]
-    labels <- paste("Component", seq_len(ncol(final)))
-    hybrid_heading(4, paste0(titles[[contrast]], " (r = ", ncol(final), ")"), id, TRUE)
-    for (color_by in names(views)) {
-      hybrid_heading(5, views[[color_by]], paste(id, color_by, sep = "-"))
-      plot_stage(initial$loadings, "1. Clustered rank-1 fit", contrast, color_by,
-                 paste0(labels, " (n=", initial$sizes, ")"))
-      plot_stage(final, "2. Joint rank-r fit", contrast, color_by, labels)
-    }
-  }
-}
-```
-
-## FastICA from rank 20 to rank 1 {#rankr-to-rank1}
-
-
-```{r rankr-to-rank1}
-set.seed(2)
-reverse_fits <- list()
-for (key in names(starts)) {
-  k <- nrow(starts[[key]])
+```{r mixed-rank-fits}
+mixed_rank_clusters <- list()
+mixed_rank_starts <- list()
+for (k in pc_counts) {
+  key <- as.character(k)
   Z <- t(X[, seq_len(k)])
-  joint_starts <- replicate(5L, matrix(rnorm(k * k), k, k), simplify = FALSE)
   for (contrast in names(titles)) {
-    reverse_fits[[key]][[contrast]] <- lapply(joint_starts, function(W0) {
-      joint <- fastica_rankr(Z, fastica_contrasts[[contrast]], r = joint_rank,
-                             w_init = W0[, seq_len(joint_rank), drop = FALSE], n_iter = 500L)
-      refined <- fastica_rank1(Z, fastica_contrasts[[contrast]],
-                               w_init = joint$w, n_iter = 50L)
-      grouped <- cluster_projections(refined$loadings, cutoff = 0.9)
-      stopifnot(ncol(refined$loadings) == joint_rank, sum(grouped$cluster_sizes) == joint_rank,
-                max(abs(crossprod(joint$w) - diag(joint_rank))) < 1e-8)
-      list(joint = joint$loadings, grouped = grouped)
-    })
+    # Reuse the same random starts across contrasts at each PC count.
+    set.seed(2L)
+    fit <- skewba.alpha::fastica_cluster(
+      Z, fastica_contrasts[[contrast]], r = joint_rank,
+      n_rank_1 = n_starts, n_rank_r = 5L, cutoff = 0.9
+    )
+    mixed_rank_clusters[[key]][[contrast]] <- fit$clusters
+    mixed_rank_starts[[key]][[contrast]] <- fit$w[, fit$clusters$kept_indices, drop = FALSE]
   }
 }
 ```
 
-```{r rankr-to-rank1-plots, results='asis', echo=FALSE}
-for (key in names(reverse_fits)) {
-  pc_id <- paste0("rankr-to-rank1-", key)
-  hybrid_heading(3, run_labels[[key]], pc_id, TRUE)
-  for (contrast in names(titles)) {
-    id <- paste(pc_id, contrast, sep = "-")
-    runs <- reverse_fits[[key]][[contrast]]
-    hybrid_heading(4, paste0(titles[[contrast]], " (starting rank = ", joint_rank, ")"), id, TRUE)
-    for (color_by in names(views)) {
-      view_id <- paste(id, color_by, sep = "-")
-      hybrid_heading(5, views[[color_by]], view_id, TRUE)
-      for (i in seq_along(runs)) {
-        grouped <- runs[[i]]$grouped
-        count <- ncol(grouped$pruned_matrix)
-        hybrid_heading(6, sprintf("Run %d (%d clusters)", i, count), paste0(view_id, "-run-", i))
-        plot_stage(runs[[i]]$joint, "1. Joint rank-20 fit", contrast, color_by)
-        labels <- sprintf("Component %d (n=%d)", grouped$kept_indices, grouped$cluster_sizes)
-        plot_stage(grouped$pruned_matrix, paste("2. Clustered rank-1 fits:", count, "clusters"),
-                   contrast, color_by, labels)
-      }
+```{r mixed-rank-plots, results='asis', echo=FALSE}
+plot_solver_clusters(mixed_rank_clusters, "mixed-rank")
+```
+
+### Rank-1 cross-init fit from mixed-rank representatives {#mixed-rank-refits .tabset}
+
+We want to check whether a solution for one contrast stays close to its starting direction under rank-1 FastICA for other contrasts. To do this, we take one contrast as the reference, use one representative from each cluster to initialize the other contrasts, and run rank-1 FastICA.
+
+```{r mixed-rank-refits}
+start_contrasts <- c("signed_quadratic", setdiff(names(titles), "signed_quadratic"))
+mixed_rank_refits <- list()
+for (k in pc_counts) {
+  key <- as.character(k)
+  Z <- t(X[, seq_len(k)])
+  for (start_contrast in start_contrasts) {
+    initial <- mixed_rank_clusters[[key]][[start_contrast]]
+    loadings <- setNames(list(initial$pruned_matrix), start_contrast)
+    for (contrast in setdiff(names(titles), start_contrast)) {
+      fit <- fastica_rank1(Z, fastica_contrasts[[contrast]],
+                           w_init = mixed_rank_starts[[key]][[start_contrast]], n_iter = 50L)
+      loadings[[contrast]] <- fit$loadings
+    }
+    mixed_rank_refits[[start_contrast]][[key]] <- loadings
+  }
+}
+```
+
+```{r mixed-rank-refit-plots, results='asis', echo=FALSE, out.extra='loading="lazy"'}
+plot_loading_comparison <- function(loadings, row_labels, id, view_level, match_labels = NULL) {
+  cell_order <- order(sample_info$celltype)
+  n_cells <- length(cell_order)
+  contrast_labels <- unname(titles[names(loadings)])
+  panel_notes <- matrix("", length(row_labels), length(contrast_labels),
+                        dimnames = list(row_labels, contrast_labels))
+  panel_notes[, 1L] <- row_labels
+  if (!is.null(match_labels)) panel_notes[, -1L] <- match_labels
+  label_panels <- structure(function(labels) {
+    contrast <- as.character(labels$contrast)
+    list(contrast, panel_notes[cbind(as.character(labels$representative), contrast)])
+  }, class = "labeller")
+  ordered_cells <- lapply(loadings, function(L) L[cell_order, , drop = FALSE])
+  points <- data.frame(
+    cell = seq_len(n_cells),
+    celltype = sample_info$celltype[cell_order],
+    donor = sample_info$donor[cell_order],
+    representative = factor(rep(row_labels, each = n_cells), levels = row_labels),
+    contrast = factor(rep(contrast_labels, each = n_cells * length(row_labels)),
+                      levels = contrast_labels),
+    loading = as.vector(do.call(cbind, ordered_cells))
+  )
+  pages <- split(row_labels, ceiling(seq_along(row_labels) / 5L))
+  for (color_by in names(views)) {
+    hybrid_heading(view_level, views[[color_by]], paste(id, color_by, sep = "-"))
+    palette <- if (color_by == "celltype") celltype_palette else donor_palette
+    for (labels in pages) {
+      page <- points[points$representative %in% labels, ]
+      p <- ggplot(page, aes(cell, loading, color = .data[[color_by]])) +
+        geom_point(size = 1, alpha = 0.7, na.rm = TRUE) +
+        geom_hline(yintercept = 0, linetype = "dashed", linewidth = 0.3) +
+        facet_wrap(vars(representative, contrast), ncol = length(contrast_labels),
+                   scales = "free_y", labeller = label_panels) +
+        scale_color_manual(values = palette) +
+        labs(x = "Cells ordered by cell type", y = "Loading", color = views[[color_by]]) +
+        theme_bw() +
+        theme(axis.text.x = element_blank(), axis.ticks.x = element_blank(),
+              strip.text = element_text(size = 8), legend.position = "bottom") +
+        guides(color = guide_legend(override.aes = list(size = 4.5, alpha = 1)))
+      print(p)
+      cat("\n\n")
     }
   }
+}
+
+for (start_contrast in names(mixed_rank_refits)) {
+  refit_id <- paste0("mixed-rank-refits-", start_contrast)
+  hybrid_heading(4, titles[[start_contrast]], refit_id, TRUE)
+  for (key in names(mixed_rank_refits[[start_contrast]])) {
+    pc_id <- paste(refit_id, key, sep = "-")
+    hybrid_heading(5, paste(key, "PCs"), pc_id, TRUE)
+    loadings <- mixed_rank_refits[[start_contrast]][[key]]
+    cluster_sizes <- mixed_rank_clusters[[key]][[start_contrast]]$cluster_sizes
+    objective <- objectives[[start_contrast]](loadings[[start_contrast]])
+    fit_order <- order(objective)
+    row_labels <- sprintf("Fit %d (n = %d, obj = %.3f)", seq_along(fit_order),
+                          cluster_sizes[fit_order], objective[fit_order])
+    ordered_loadings <- lapply(loadings, function(L) L[, fit_order, drop = FALSE])
+    plot_loading_comparison(ordered_loadings, row_labels, pc_id, view_level = 6L)
+  }
+}
+```
+
+### Cross-contrast matching of mixed-rank fits {#mixed-rank-matching .tabset}
+
+Here, we take the mixed-rank fits from signed quadratic as the reference and find the best matching fits from all other contrasts.
+
+```{r mixed-rank-matches}
+match_loadings <- function(reference, target) {
+  correlation <- cor(reference, target)
+  n_reference <- ncol(reference)
+  assignment <- RcppHungarian::HungarianSolver(1 - abs(correlation))$pairs
+  pairs <- assignment[assignment[, 2L] > 0L, , drop = FALSE]
+  fit <- rep(NA_integer_, n_reference)
+  fit[pairs[, 1L]] <- as.integer(pairs[, 2L])
+  list(fit = fit, correlation = correlation[cbind(seq_len(n_reference), fit)])
+}
+
+reference_contrast <- "signed_quadratic"
+target_contrasts <- setdiff(names(titles), reference_contrast)
+mixed_rank_matches <- list()
+for (key in names(mixed_rank_clusters)) {
+  reference <- mixed_rank_clusters[[key]][[reference_contrast]]
+  objective <- objectives[[reference_contrast]](reference$pruned_matrix)
+  fit_order <- order(objective)
+  Lref <- reference$pruned_matrix[, fit_order, drop = FALSE]
+  row_labels <- sprintf("Fit %d (n = %d, obj = %.3f)", seq_along(fit_order),
+                        reference$cluster_sizes[fit_order], objective[fit_order])
+
+  targets <- lapply(target_contrasts, function(contrast) {
+    L <- mixed_rank_clusters[[key]][[contrast]]$pruned_matrix
+    L <- L[, order(objectives[[contrast]](L)), drop = FALSE]
+    matched <- match_loadings(Lref, L)
+    orientation <- ifelse(matched$correlation < 0, -1, 1)
+    list(fit = matched$fit, correlation = matched$correlation, n_components = ncol(L),
+         loadings = sweep(L[, matched$fit, drop = FALSE], 2L, orientation, "*"))
+  })
+  mixed_rank_matches[[key]] <- list(reference = Lref, row_labels = row_labels,
+                                    targets = setNames(targets, target_contrasts))
+}
+```
+
+```{r mixed-rank-match-plots, results='asis', echo=FALSE, out.extra='loading="lazy"'}
+for (key in names(mixed_rank_matches)) {
+  pc_id <- paste0("mixed-rank-matching-", key)
+  hybrid_heading(4, paste(key, "PCs"), pc_id, TRUE)
+  result <- mixed_rank_matches[[key]]
+  targets <- result$targets
+  n_matched <- vapply(targets, function(target) sum(!is.na(target$fit)), integer(1))
+  counts <- data.frame(
+    Contrast = unname(titles[names(targets)]), Matched = n_matched,
+    `Unmatched reference` = ncol(result$reference) - n_matched,
+    `Unmatched target` = vapply(targets, `[[`, integer(1), "n_components") - n_matched,
+    check.names = FALSE
+  )
+  cat(knitr::kable(counts, format = "html", row.names = FALSE), "\n\n")
+
+  loadings <- c(setNames(list(result$reference), reference_contrast), lapply(targets, `[[`, "loadings"))
+  match_labels <- do.call(cbind, lapply(targets, function(target) {
+    ifelse(is.na(target$fit), "Unmatched", sprintf("Fit %d (r = %.3f)", target$fit, target$correlation))
+  }))
+  plot_loading_comparison(loadings, result$row_labels, pc_id, view_level = 5L,
+                          match_labels = match_labels)
 }
 ```
 
